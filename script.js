@@ -24,11 +24,22 @@ let customers = [];
 let customerPrices = [];
 let deliveryApps = [];
 let menuCategories = [];
+let hasRunMigration = false;
 let selectedCustomerId = null;
 let selectedCustomerName = null;
 let nextCustomerNumber = 1;
 let discountItems = []; // item target diskon (tombol mata 👁)
 let discountRules = []; // aturan diskon: { triggerMenuId, triggerMenuName, targetMenuIds[], discountAmount }
+
+// Tentukan kategori utama (Makanan/Minuman) berdasarkan grup kategori tiap item dalam array
+const getMainCat = (cats) => {
+  for (const c of cats) {
+    const catData = menuCategories.find(cat => cat.name === c);
+    const grup = catData ? catData.group : (customCategories.get(c) || 'Makanan');
+    if (grup === 'Minuman') return 'Minuman';
+  }
+  return 'Makanan';
+};
 
 // Set default filter tanggal ke hari ini
 const todayStr = new Date().toLocaleDateString('en-CA');
@@ -120,7 +131,17 @@ onSnapshot(query(collection(db, "menus"), orderBy("name")), (snapshot) => {
   menus = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
   const statusSync = document.getElementById("status-sync");
   if (statusSync) statusSync.textContent = "🟢 Terhubung Online (Real-time)";
+
+  // Hapus item dari keranjang jika menu-nya sudah dihapus dari daftar menu
+  const menuIds = new Set(menus.map(m => m.id));
+  const before = cart.length;
+  cart = cart.filter(c => menuIds.has(c.id));
+  if (cart.length !== before) {
+    renderCart();
+  }
+
   renderMenus();
+  tryRunMigration();
 }, (err) => {
   const statusSync = document.getElementById("status-sync");
   if (statusSync) statusSync.textContent = "🔴 Gagal terhubung: " + err.message;
@@ -165,6 +186,7 @@ onSnapshot(query(collection(db, "menuCategories"), orderBy("name")), (snapshot) 
   menuCategories = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
   renderQuickMenuLists();
   renderKategoriTable();
+  tryRunMigration();
 }, (err) => {
   console.error("Gagal memuat kategori menu:", err);
 });
@@ -172,6 +194,8 @@ onSnapshot(query(collection(db, "menuCategories"), orderBy("name")), (snapshot) 
 // 7. Dengarkan perubahan Aturan Diskon secara Real-time
 onSnapshot(query(collection(db, "discountRules"), orderBy("createdAt", "desc")), (snapshot) => {
   discountRules = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+  // Segarkan keranjang kasir agar harga yang sudah ada berubah segera saat aturan diskon dihapus/berubah
+  renderCart();
 }, (err) => {
   console.error("Gagal memuat aturan diskon:", err);
 });
@@ -330,7 +354,9 @@ window.tambahMenu = async () => {
   const price = window.parseRupiahInput(document.getElementById('new-menu-price').value);
   if (!name || price <= 0) return alert("Isi nama menu dan harga dengan benar!");
 
-  const categories = category ? ["Makanan", category] : ["Makanan"];
+  const catData = menuCategories.find(c => c.name === category);
+  const grup = catData ? catData.group : (customCategories.get(category) || 'Makanan');
+  const categories = category ? [grup, category] : ['Makanan'];
 
   const docRef = await addDoc(collection(db, "menus"), { name, category: categories, price });
   const newMenuId = docRef.id;
@@ -352,14 +378,37 @@ window.tambahMenu = async () => {
   const diskonAmountInput = document.getElementById('diskon-amount');
   if (diskonAmountInput) diskonAmountInput.value = "";
   discountItems = [];
+  diskonExpandedGroups = {};
   renderDiskonBar();
   alert("Menu dan aturan diskon berhasil disimpan!");
 };
 
 // Hapus Menu
 window.hapusMenu = async (id) => {
-  if (confirm("Hapus menu ini? Semua harga custom untuk menu ini juga akan dihapus.")) {
+  const menu = menus.find(m => m.id === id);
+  if (!menu) return alert("Menu tidak ditemukan!");
+
+  // Cek apakah menu ini terlibat dalam aturan diskon (sebagai trigger atau target)
+  const rulesAsTrigger = discountRules.filter(r => r.triggerMenuId === id);
+  const rulesAsTarget = discountRules.filter(r => r.targetMenuIds && r.targetMenuIds.includes(id));
+  const hasDiskon = rulesAsTrigger.length > 0 || rulesAsTarget.length > 0;
+
+  let pesan = "Hapus menu ini? Semua harga custom untuk menu ini juga akan dihapus.";
+  if (hasDiskon) {
+    const catLabel = (Array.isArray(menu.category) && menu.category.includes('Minuman')) ? 'minuman' : 'makanan';
+    pesan = `Peringatan: ${menu.name} (${catLabel}) memiliki voucher diskon untuk makanan atau minuman lain.\n\nIngin lanjut hapus?\nHarga makanan/minuman yang menggunakan voucher diskon dari ${menu.name} akan hilang.`;
+  }
+
+  if (confirm(pesan)) {
     await deleteDoc(doc(db, "menus", id));
+
+    // Hapus semua aturan diskon terkait menu ini (sebagai trigger atau target)
+    const relatedRuleIds = new Set();
+    [...rulesAsTrigger, ...rulesAsTarget].forEach(r => relatedRuleIds.add(r.id));
+    for (const ruleId of relatedRuleIds) {
+      await deleteDoc(doc(db, "discountRules", ruleId));
+    }
+
     const cpSnap = await getDocs(query(collection(db, "customerPrices"), where("menuId", "==", id)));
     for (const d of cpSnap.docs) {
       await deleteDoc(doc(db, "customerPrices", d.id));
@@ -482,11 +531,11 @@ function renderMenus() {
 
   const makanan = menus.filter(m => {
     const cats = Array.isArray(m.category) ? m.category : [(m.category || 'Makanan')];
-    return cats.includes('Makanan');
+    return getMainCat(cats) === 'Makanan';
   });
   const minuman = menus.filter(m => {
     const cats = Array.isArray(m.category) ? m.category : [(m.category || 'Minuman')];
-    return cats.includes('Minuman');
+    return getMainCat(cats) === 'Minuman';
   });
 
   // Helper: dapatkan harga tampilan sesuai pelanggan yang dipilih
@@ -536,19 +585,261 @@ function renderMenus() {
   if (onlineMakananItemsEl) onlineMakananItemsEl.innerHTML = makananHtml;
   if (onlineMinumanItemsEl) onlineMinumanItemsEl.innerHTML = minumanHtml;
 
-  manageEl.innerHTML = menus.map(m => {
-    return `
-      <div class="cart-row">
-        <div><b>${m.name}</b> <span style="color:#6b7280;">(${Array.isArray(m.category) ? m.category.join(', ') : (m.category || 'Makanan')})</span><br><small style="color:#6b7280">${rupiah(m.price)}</small></div>
-        <div style="display:flex; gap:4px;">
-          <button onclick="editMenu('${m.id}')" style="padding:4px 8px; background:#f59e0b; border:none; border-radius:4px; color:#fff; font-size:0.75rem; cursor:pointer;">Edit</button>
-          <button onclick="hapusMenu('${m.id}')" style="padding:4px 8px; background:#dc2626; border:none; border-radius:4px; color:#fff; font-size:0.75rem; cursor:pointer;">Hapus</button>
+  // Tombol filter untuk daftar menu manage
+  manageEl.innerHTML = `
+    <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+      <button id="manage-filter-all" style="flex:1; min-width:100px; padding:8px 12px; background:#ea580c; color:#fff; border:none; border-radius:6px; font-weight:600; cursor:pointer;">Semua</button>
+      <button id="manage-filter-makanan" style="flex:1; min-width:100px; padding:8px 12px; background:#e5e7eb; color:#374151; border:none; border-radius:6px; font-weight:600; cursor:pointer;">Makanan</button>
+      <button id="manage-filter-minuman" style="flex:1; min-width:100px; padding:8px 12px; background:#e5e7eb; color:#374151; border:none; border-radius:6px; font-weight:600; cursor:pointer;">Minuman</button>
+    </div>
+    <div id="manage-filter-subcat" style="display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap;"></div>
+    <div id="manage-menu-list"></div>
+  `;
+
+  const listEl = document.getElementById('manage-menu-list');
+
+  // Event listener untuk tombol filter utama (dipasang setelah innerHTML)
+  document.getElementById('manage-filter-all').onclick = () => filterManageMenu('all');
+  document.getElementById('manage-filter-makanan').onclick = () => filterManageMenu('Makanan');
+  document.getElementById('manage-filter-minuman').onclick = () => filterManageMenu('Minuman');
+
+  // Kelompokkan menu berdasarkan kategori utama (Makanan/Minuman) lalu sub kategori (cats[1])
+  const byMainCat = {};
+  menus.forEach(m => {
+    const cats = Array.isArray(m.category) ? m.category : [(m.category || 'Makanan')];
+    const mainCat = getMainCat(cats);
+    const subCat = cats[1] || 'Lainnya';
+    if (!byMainCat[mainCat]) byMainCat[mainCat] = {};
+    if (!byMainCat[mainCat][subCat]) byMainCat[mainCat][subCat] = [];
+    byMainCat[mainCat][subCat].push(m);
+  });
+
+  const renderGroup = (mainCat, subcats) => {
+    let html = `<div style="margin-bottom:16px;">
+      <div style="font-size:1rem; font-weight:700; color:#111827; margin-bottom:8px; padding-bottom:4px; border-bottom:2px solid #f3f4f6;">${mainCat}</div>`;
+    Object.entries(subcats).forEach(([subCat, items]) => {
+      let no = 1;
+      html += `
+        <div style="margin:12px 0 6px 0; padding:8px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:8px; overflow-x:auto;">
+          <div style="font-weight:700; color:#92400e; font-size:0.9rem; margin-bottom:6px;">${subCat}</div>
+          <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+            <thead>
+              <tr style="text-align:left;">
+                <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; width:40px;">No</th>
+                <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7;">Nama Menu</th>
+                <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; text-align:right;">Harga</th>
+                <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; width:120px; text-align:center;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items.map(m => {
+                const dp = getDisplayPrice(m);
+                return `
+                  <tr style="border-bottom:1px solid #e5e7eb;">
+                    <td style="padding:6px 8px; color:#6b7280;">${no++}</td>
+                    <td style="padding:6px 8px; font-weight:600;">${m.name}</td>
+                    <td style="padding:6px 8px; text-align:right;">${rupiah(dp.price)}${dp.note}</td>
+                    <td style="padding:6px 8px; text-align:center;">
+                      <button onclick="editMenu('${m.id}')" style="padding:4px 8px; background:#f59e0b; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; margin-right:4px;">Edit</button>
+                      <button onclick="hapusMenu('${m.id}')" style="padding:4px 8px; background:#dc2626; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer;">Hapus</button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
         </div>
-      </div>
-    `;
-  }).join('');
+      `;
+    });
+    html += `</div>`;
+    return html;
+  };
+
+  const mainCatOrder = ['Makanan', 'Minuman'];
+  const orderedMainCats = mainCatOrder.filter(c => byMainCat[c]);
+  Object.keys(byMainCat).forEach(c => {
+    if (!mainCatOrder.includes(c)) orderedMainCats.push(c);
+  });
+
+  listEl.innerHTML = orderedMainCats.map(mainCat => renderGroup(mainCat, byMainCat[mainCat])).join('');
   renderQuickMenuLists();
 }
+
+// Filter tombol daftar menu manage
+window.filterManageMenu = (cat) => {
+  // Update tombol utama aktif
+  document.querySelectorAll('[id^="manage-filter-"]').forEach(b => {
+    b.style.background = '#e5e7eb';
+    b.style.color = '#374151';
+  });
+  const btn = document.getElementById('manage-filter-' + cat.toLowerCase());
+  if (btn) { btn.style.background = '#ea580c'; btn.style.color = '#fff'; }
+
+  const subcatEl = document.getElementById('manage-filter-subcat');
+  const listEl = document.getElementById('manage-menu-list');
+
+  // Kelompokkan menu berdasarkan kategori utama dan sub kategori
+  const byMainCat = {};
+  menus.forEach(m => {
+    const cats = Array.isArray(m.category) ? m.category : [(m.category || 'Makanan')];
+    // Tentukan kategori utama: jika ada 'Minuman' dalam array, gunakan Minuman, else Makanan
+    const mainCat = getMainCat(cats);
+    const subCat = cats[1] || 'Lainnya';
+    if (!byMainCat[mainCat]) byMainCat[mainCat] = {};
+    if (!byMainCat[mainCat][subCat]) byMainCat[mainCat][subCat] = [];
+    byMainCat[mainCat][subCat].push(m);
+  });
+
+  // Jika pilih Semua, sembunyikan tombol sub kategori dan tampilkan semua
+  if (cat === 'all') {
+    subcatEl.style.display = 'none';
+    const mainCatOrder = ['Makanan', 'Minuman'];
+    const orderedMainCats = mainCatOrder.filter(c => byMainCat[c]);
+    Object.keys(byMainCat).forEach(c => {
+      if (!mainCatOrder.includes(c)) orderedMainCats.push(c);
+    });
+    listEl.innerHTML = orderedMainCats.map(mainCat => renderGroupNoActive(mainCat, byMainCat[mainCat])).join('');
+    renderQuickMenuLists();
+    return;
+  }
+
+  // Tampilkan tombol sub kategori untuk kategori yang dipilih
+  const subcats = Object.keys(byMainCat[cat] || {});
+  subcatEl.style.display = subcats.length > 0 ? 'flex' : 'none';
+  
+  let subcatButtons = '<button id="manage-subcat-all" style="padding:6px 12px; background:#ea580c; color:#fff; border:none; border-radius:6px; font-size:0.8rem; font-weight:600; cursor:pointer;">Semua ' + cat + '</button>';
+  subcats.forEach(function(sc) {
+    var scId = sc.replace(/\s+/g, '_');
+    subcatButtons += '<button id="manage-subcat-' + scId + '" style="padding:6px 12px; background:#e5e7eb; color:#374151; border:none; border-radius:6px; font-size:0.8rem; font-weight:600; cursor:pointer;">' + sc + '</button>';
+  });
+  subcatEl.innerHTML = subcatButtons;
+
+  // Pasang event listener untuk tombol sub kategori
+  document.getElementById('manage-subcat-all').onclick = function() { filterManageSubcat(cat, 'all'); };
+  subcats.forEach(function(sc) {
+    document.getElementById('manage-subcat-' + sc.replace(/\s+/g, '_')).onclick = function() { filterManageSubcat(cat, sc); };
+  });
+
+  listEl.innerHTML = renderGroupNoActive(cat, byMainCat[cat] || {});
+  renderQuickMenuLists();
+};
+
+// Render grup menu untuk filter (dideklarasi di awal untuk menghindari temporal dead zone)
+const renderGroupNoActive = (mainCat, subcats) => {
+  let html = `<div style="margin-bottom:16px;">
+    <div style="font-size:1rem; font-weight:700; color:#111827; margin-bottom:8px; padding-bottom:4px; border-bottom:2px solid #f3f4f6;">${mainCat}</div>`;
+  Object.entries(subcats).forEach(([subCat, items]) => {
+    let no = 1;
+    html += `
+      <div style="margin:12px 0 6px 0; padding:8px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:8px; overflow-x:auto;">
+        <div style="font-weight:700; color:#92400e; font-size:0.9rem; margin-bottom:6px;">${subCat}</div>
+        <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+          <thead>
+            <tr style="text-align:left;">
+              <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; width:40px;">No</th>
+              <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7;">Nama Menu</th>
+              <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; text-align:right;">Harga</th>
+              <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; width:120px; text-align:center;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items.map(m => {
+              const dp = getDisplayPrice(m);
+              return `
+                <tr style="border-bottom:1px solid #e5e7eb;">
+                  <td style="padding:6px 8px; color:#6b7280;">${no++}</td>
+                  <td style="padding:6px 8px; font-weight:600;">${m.name}</td>
+                  <td style="padding:6px 8px; text-align:right;">${rupiah(dp.price)}${dp.note}</td>
+                  <td style="padding:6px 8px; text-align:center;">
+                    <button onclick="editMenu('${m.id}')" style="padding:4px 8px; background:#f59e0b; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; margin-right:4px;">Edit</button>
+                    <button onclick="hapusMenu('${m.id}')" style="padding:4px 8px; background:#dc2626; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer;">Hapus</button>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  });
+  html += `</div>`;
+  return html;
+};
+
+// Filter sub kategori daftar menu manage
+window.filterManageSubcat = (mainCat, subCat) => {
+  // Update tombol sub kategori aktif
+  document.querySelectorAll('[id^="manage-subcat-"]').forEach(b => {
+    b.style.background = '#e5e7eb';
+    b.style.color = '#374151';
+  });
+  const btn = document.getElementById('manage-subcat-' + subCat.replace(/\s+/g, '_'));
+  if (btn) { btn.style.background = '#ea580c'; btn.style.color = '#fff'; }
+
+  const listEl = document.getElementById('manage-menu-list');
+
+  // Kelompokkan menu
+  const byMainCat = {};
+  menus.forEach(m => {
+    const cats = Array.isArray(m.category) ? m.category : [(m.category || 'Makanan')];
+    const mc = getMainCat(cats);
+    const sc = cats[1] || 'Lainnya';
+    if (!byMainCat[mc]) byMainCat[mc] = {};
+    if (!byMainCat[mc][sc]) byMainCat[mc][sc] = [];
+    byMainCat[mc][sc].push(m);
+  });
+
+  const renderSingleSubcat = (mainCat, subcats, targetSubcat) => {
+    let html = `<div style="margin-bottom:16px;">
+      <div style="font-size:1rem; font-weight:700; color:#111827; margin-bottom:8px; padding-bottom:4px; border-bottom:2px solid #f3f4f6;">${mainCat}</div>`;
+    Object.entries(subcats).forEach(([sc, items]) => {
+      if (targetSubcat !== 'all' && sc !== targetSubcat) return;
+      let no = 1;
+      html += `
+        <div style="margin:12px 0 6px 0; padding:8px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:8px; overflow-x:auto;">
+          <div style="font-weight:700; color:#92400e; font-size:0.9rem; margin-bottom:6px;">${sc}</div>
+          <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+            <thead>
+              <tr style="text-align:left;">
+                <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; width:40px;">No</th>
+                <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7;">Nama Menu</th>
+                <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; text-align:right;">Harga</th>
+                <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; width:120px; text-align:center;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items.map(m => {
+                const dp = getDisplayPrice(m);
+                return `
+                  <tr style="border-bottom:1px solid #e5e7eb;">
+                    <td style="padding:6px 8px; color:#6b7280;">${no++}</td>
+                    <td style="padding:6px 8px; font-weight:600;">${m.name}</td>
+                    <td style="padding:6px 8px; text-align:right;">${rupiah(dp.price)}${dp.note}</td>
+                    <td style="padding:6px 8px; text-align:center;">
+                      <button onclick="editMenu('${m.id}')" style="padding:4px 8px; background:#f59e0b; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; margin-right:4px;">Edit</button>
+                      <button onclick="hapusMenu('${m.id}')" style="padding:4px 8px; background:#dc2626; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer;">Hapus</button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    });
+    html += `</div>`;
+    return html;
+  };
+
+  if (subCat === 'all') {
+    listEl.innerHTML = renderSingleSubcat(mainCat, byMainCat[mainCat] || {}, 'all');
+  } else if (byMainCat[mainCat] && byMainCat[mainCat][subCat]) {
+    listEl.innerHTML = renderSingleSubcat(mainCat, byMainCat[mainCat], subCat);
+  } else {
+    listEl.innerHTML = `<p style="color:#9ca3af; font-size:0.85rem; padding:8px;">Tidak ada menu ${subCat.toLowerCase()}.</p>`;
+  }
+  renderQuickMenuLists();
+};
 
 // Render dropdown kategori di halaman Menu (hanya jenis custom yang ditambahkan admin)
 const customCategories = new Map();
@@ -693,9 +984,31 @@ window.editMenu = function(id) {
     catSel.innerHTML = allCats.map(c => `<option value="${c}">${c}</option>`).join('');
     
     const cats = Array.isArray(menu.category) ? menu.category : [(menu.category || 'Makanan')];
-    catSel.value = cats[0] || 'Makanan';
-    
+    // Tampilkan kategori custom (bukan "Makanan") yang saat register, fallback ke "Makanan"
+    const defaultCat = cats.find(c => c && c !== 'Makanan') || 'Makanan';
+    catSel.value = defaultCat;
+
+    // Muat aturan diskon lama (jika ada) untuk menu yang diedit, agar muncul di tombol mata
+    discountItems = [];
+    diskonExpandedGroups = {};
+    const rulesForMenu = discountRules.filter(r => r.triggerMenuId === id);
+    if (rulesForMenu.length > 0) {
+      // Ambil rule terakhir (atau gabungkan semua target)
+      const rule = rulesForMenu[rulesForMenu.length - 1];
+      rule.targetMenuIds.forEach(tid => {
+        const m = menus.find(mm => mm.id === tid);
+        if (m && !discountItems.find(d => d.id === m.id)) {
+          discountItems.push({ ...m });
+        }
+      });
+      // Isi nominal diskon ke input edit
+      const amtInput = document.getElementById('diskon-amount-edit');
+      if (amtInput) amtInput.value = rule.discountAmount || '';
+    }
+
     popup.classList.remove('popup-hidden');
+    renderDiskonBar();
+    renderDiskonItems();
   } catch(err) {
     alert("Error membuka edit: " + err.message);
     console.error(err);
@@ -705,6 +1018,14 @@ window.editMenu = function(id) {
 // Tutup popup edit menu
 window.closeMenuEditPopup = function() {
   document.getElementById('menu-edit-popup').classList.add('popup-hidden');
+  // Bersihkan state diskon saat tutup popup edit
+  discountItems = [];
+  diskonExpandedGroups = {};
+  renderDiskonBar();
+  const panelEdit = document.getElementById('diskon-panel-edit');
+  if (panelEdit) panelEdit.style.display = 'none';
+  const amountWrapperEdit = document.getElementById('diskon-amount-wrapper-edit');
+  if (amountWrapperEdit) amountWrapperEdit.style.display = 'none';
 };
 
 // Simpan perubahan edit menu (dari popup floating)
@@ -720,12 +1041,81 @@ window.simpanEditMenu = async function() {
 
   if (!id || !nama || harga <= 0) return alert("Isi semua data menu dengan benar!");
 
-  const categories = kategori ? ["Makanan", kategori] : ["Makanan"];
+  const catDataEdit = menuCategories.find(c => c.name === kategori);
+  const grupEdit = catDataEdit ? catDataEdit.group : (customCategories.get(kategori) || 'Makanan');
+  const categories = kategori ? [grupEdit, kategori] : ['Makanan'];
 
   await updateDoc(doc(db, "menus", id), { name: nama, category: categories, price: harga });
+
+  // Simpan aturan diskon jika ada item target dan nominal diskon
+  const diskonAmount = window.parseRupiahInput(document.getElementById('diskon-amount-edit')?.value || '0');
+
+  // Hapus aturan diskon lama untuk menu ini (trigger) terlebih dahulu
+  const existingRules = discountRules.filter(r => r.triggerMenuId === id);
+  for (const r of existingRules) {
+    await deleteDoc(doc(db, "discountRules", r.id));
+  }
+
+  // Simpan aturan baru hanya jika ada item target dan nominal diskon
+  if (discountItems.length > 0 && diskonAmount > 0) {
+    await addDoc(collection(db, "discountRules"), {
+      triggerMenuId: id,
+      triggerMenuName: nama,
+      targetMenuIds: discountItems.map(d => d.id),
+      discountAmount: diskonAmount,
+      createdAt: new Date().getTime()
+    });
+  }
+
   alert("Menu diupdate!");
   closeMenuEditPopup();
   renderMenus();
+};
+
+// Migrasi: perbaiki semua menu lama yang kategori utamanya salah (semua jadi Makanan)
+window.migrasiKategoriMenu = async () => {
+  if (!confirm("Perbaiki semua data menu lama di Firebase agar kategorinya benar (Makanan/Minuman)?")) return;
+  const snap = await getDocs(collection(db, "menus"));
+  let fixed = 0;
+  for (const d of snap.docs) {
+    const m = { id: d.id, ...d.data() };
+    const cats = Array.isArray(m.category) ? m.category : [(m.category || 'Makanan')];
+    const subCat = cats[1] || 'Lainnya';
+    const mainCat = getMainCat(cats);
+    if (cats[0] !== mainCat) {
+      await updateDoc(doc(db, "menus", m.id), { category: [mainCat, subCat] });
+      fixed++;
+    }
+  }
+  alert("Migrasi selesai. " + fixed + " menu diperbaiki.");
+  renderMenus();
+};
+
+// Migrasi diam (tanpa konfirmasi), dipanggil otomatis saat kategori & menu termuat
+window.migrasiKategoriMenuSilent = async () => {
+  const snap = await getDocs(collection(db, "menus"));
+  let fixed = 0;
+  for (const d of snap.docs) {
+    const m = { id: d.id, ...d.data() };
+    const cats = Array.isArray(m.category) ? m.category : [(m.category || 'Makanan')];
+    const subCat = cats[1] || 'Lainnya';
+    const mainCat = getMainCat(cats);
+    if (cats[0] !== mainCat) {
+      await updateDoc(doc(db, "menus", m.id), { category: [mainCat, subCat] });
+      fixed++;
+    }
+  }
+  if (fixed > 0) {
+    renderMenus();
+  }
+};
+
+// Coba jalankan migrasi setelah menus dan menuCategories keduanya termuat
+window.tryRunMigration = async () => {
+  if (hasRunMigration) return;
+  if (menuCategories.length === 0 || menus.length === 0) return;
+  hasRunMigration = true;
+  await migrasiKategoriMenuSilent();
 };
 
 // Buka halaman Kategori Menu (tab terpisah)
@@ -789,20 +1179,32 @@ window.updateQty = (id, delta) => {
   renderCart();
 };
 
-// Hitung harga efektif item keranjang setelah aturan diskon diterapkan
-function getCartItemEffectivePrice(cartItem) {
-  let price = cartItem.price;
-  let totalDisc = 0;
-  const hasTriggerInCart = discountRules.some(rule =>
-    cart.some(c => c.id === rule.triggerMenuId)
-  );
-  if (!hasTriggerInCart) return price;
+// Hitung total diskon keranjang: diskon diterapkan sekali (flat) pada total
+// item target ketika trigger ada di keranjang. Tidak dikalikan qty tiap item.
+function hitungDiskonKeranjang() {
+  let totalDiscount = 0;
+  const detail = []; // { triggerName, targets: [{name, qty}], amount }
   discountRules.forEach(rule => {
-    if (rule.triggerMenuId && rule.targetMenuIds.includes(cartItem.id)) {
-      totalDisc += rule.discountAmount || 0;
-    }
+    const triggerQty = cart.filter(c => c.id === rule.triggerMenuId).reduce((s, c) => s + c.qty, 0);
+    if (triggerQty === 0) return;
+    const targets = cart.filter(c => rule.targetMenuIds && rule.targetMenuIds.includes(c.id));
+    if (targets.length === 0) return;
+    const targetSubtotal = targets.reduce((s, c) => s + c.price * c.qty, 0);
+    if (targetSubtotal === 0) return;
+    const ruleDiscount = Math.min(rule.discountAmount || 0, targetSubtotal);
+    totalDiscount += ruleDiscount;
+    const trigger = menus.find(m => m.id === rule.triggerMenuId);
+    detail.push({
+      triggerName: trigger ? trigger.name : rule.triggerMenuName,
+      amount: ruleDiscount,
+      targets: targets.map(t => {
+        const m = menus.find(x => x.id === t.id);
+        const cats = Array.isArray(m && m.category) ? m.category : [(m && m.category) || 'Makanan'];
+        return { id: t.id, name: t.name, qty: t.qty, cats };
+      })
+    });
   });
-  return Math.max(0, price - totalDisc);
+  return { totalDiscount, detail };
 }
 
 function renderCart() {
@@ -812,21 +1214,21 @@ function renderCart() {
   if (cart.length === 0) {
     cartEl.innerHTML = `<p style="color:#9ca3af; font-size:0.85rem;">Belum ada item dipilih.</p>`;
     document.getElementById('cart-total').textContent = "Rp 0";
+    document.getElementById('cart-discount').style.display = 'none';
     hitungKembalian();
     return;
   }
 
   let total = 0;
+  const { totalDiscount, detail } = hitungDiskonKeranjang();
   cartEl.innerHTML = cart.map(c => {
-    const effPrice = getCartItemEffectivePrice(c);
-    const sub = effPrice * c.qty;
+    const sub = c.price * c.qty;
     total += sub;
-    const disc = c.price - effPrice;
     return `
   <div class="cart-row">
     <div>
       <b>${c.name} x ${c.qty}</b>${c.priceNote ? `<span class="cart-customer-badge">${c.priceNote}</span>` : ''}<br>
-      <small>${rupiah(effPrice)}${disc > 0 ? ` (diskon ${rupiah(disc)})` : ''} </small>
+      <small>${rupiah(c.price)}</small>
       <button class="edit-price-btn" onclick="event.stopPropagation(); openEditPrice('${c.id}', ${c.price})">Edit</button>
     </div>
     <div class="qty-controls">
@@ -838,13 +1240,167 @@ function renderCart() {
 `;
   }).join('');
 
-  document.getElementById('cart-total').textContent = rupiah(total);
+  const finalTotal = total - totalDiscount;
+  document.getElementById('cart-total').textContent = rupiah(finalTotal);
+
+  // Tampilkan total makanan & minuman belum dicacah diskon
+  const foodDrinkEl = document.getElementById('cart-food-drink-total');
+  if (total > 0) {
+    foodDrinkEl.innerHTML = `
+      <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:6px;">
+        <div style="color:#6b7280;">Total makanan &amp; minuman (belum diskon)</div>
+        <div style="font-weight:600;">${rupiah(total)}</div>
+      </div>
+    `;
+    foodDrinkEl.style.display = 'block';
+  } else {
+    foodDrinkEl.style.display = 'none';
+  }
+
+  // Tampilkan keterangan diskon dengan format "-"
+  const discountEl = document.getElementById('cart-discount');
+  if (totalDiscount > 0 && detail.length > 0) {
+    const triggersText = detail.map(d => d.triggerName).join(', ');
+    discountEl.innerHTML = `
+      <div class="cart-discount-row" style="cursor:pointer;">
+        <span>Diskon</span>
+        <button type="button" class="cart-discount-eye" title="Detail diskon">👁</button>
+        <span style="margin-left:auto;">- ${rupiah(totalDiscount)}</span>
+      </div>
+    `;
+    discountEl.style.display = 'block';
+
+    // Pasang event listener tombol mata (dipasang ulang setiap render karena innerHTML diganti)
+    const eyeBtn = discountEl.querySelector('.cart-discount-eye');
+    if (eyeBtn) {
+      eyeBtn.onclick = (e) => {
+        e.stopPropagation();
+        openCartDiscountDetail(triggersText, detail, totalDiscount);
+      };
+    }
+  } else {
+    discountEl.style.display = 'none';
+  }
+
   hitungKembalian();
 }
 
+window.openCartDiscountDetail = (triggersText, detail, totalDisc) => {
+  const modal = document.getElementById('cart-discount-modal');
+  const detailEl = document.getElementById('cart-discount-detail-body');
+  if (!modal || !detailEl) return;
+
+  // Gabungkan semua targets dari semua aturan
+  const allTargets = [];
+  detail.forEach(d => {
+    d.targets.forEach(t => allTargets.push({ ...t, triggerName: d.triggerName }));
+  });
+
+  // Level 1: Kelompokkan berdasarkan kategori utama (cats[0])
+  const byMainCat = {};
+  allTargets.forEach(t => {
+    const mainCat = (t.cats && t.cats[0]) || 'Makanan';
+    if (!byMainCat[mainCat]) byMainCat[mainCat] = [];
+    byMainCat[mainCat].push(t);
+  });
+
+  let mainCatHtml = '';
+  let mcIndex = 0;
+  Object.entries(byMainCat).forEach(([mainCat, items]) => {
+    const mainId = 'maincat-' + mcIndex++;
+    // Level 2: Kelompokkan berdasarkan sub kategori (cats[1] atau 'Lainnya')
+    const bySubCat = {};
+    items.forEach(t => {
+      const subCat = (t.cats && t.cats[1]) || 'Lainnya';
+      if (!bySubCat[subCat]) bySubCat[subCat] = [];
+      bySubCat[subCat].push(t);
+    });
+
+    let subCatHtml = '';
+    let scIndex = 0;
+    Object.entries(bySubCat).forEach(([subCat, subItems]) => {
+      const subId = 'subcat-' + mcIndex + '-' + scIndex++;
+      subCatHtml += `
+        <div style="margin:4px 0 0 16px; border-left:2px solid #f59e0b; padding-left:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 8px; cursor:pointer; background:#fef3c7; border-radius:6px; font-size:0.8rem;" onclick="toggleSubCat('${subId}', this)">
+            <div style="font-weight:600;">${subCat}</div>
+            <div style="font-size:0.65rem; color:#92400e;">▼ buka</div>
+          </div>
+          <div id="${subId}" style="display:none; padding:0 0 4px 12px;">
+            ${subItems.map(t => `<div style="padding:3px 0; font-size:0.75rem;">• ${t.name} x${t.qty}</div>`).join('')}
+          </div>
+        </div>
+      `;
+    });
+
+    mainCatHtml += `
+      <div style="margin-bottom:10px; border:1px solid #d97706; border-radius:8px; overflow:hidden; background:#fffbeb;">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; cursor:pointer; background:#fef3c7; border-radius:6px; font-size:0.85rem;" onclick="toggleMainCat('${mainId}', this)">
+          <div style="font-weight:700; color:#92400e;">${mainCat}</div>
+          <div style="font-size:0.7rem; color:#92400e;">▼ buka detail</div>
+        </div>
+        <div id="${mainId}" style="display:none; padding:0 12px 8px 12px;">
+          ${subCatHtml}
+        </div>
+      </div>
+    `;
+  });
+
+  detailEl.innerHTML = `
+    <div style="font-size:0.75rem;color:#6b7280;margin-bottom:14px;">
+      <b>Total Diskon:</b> ${rupiah(totalDisc)}
+    </div>
+    <div style="margin-bottom:10px;">
+      <div style="font-weight:600;font-size:0.8rem;margin-bottom:4px;">Pemicu Diskon</div>
+      <div style="padding:6px 8px;background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;font-size:0.85rem;">${triggersText}</div>
+    </div>
+    <div style="margin-bottom:14px;">
+      <div style="font-weight:600;font-size:0.8rem;margin-bottom:4px;">Menu yang Mendapat Diskon</div>
+      <div style="padding:6px 8px;background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;">
+        ${mainCatHtml || '<div style="font-size:0.75rem;color:#6b7280;padding:8px;">Tidak ada menu yang mendapatkan diskon.</div>'}
+      </div>
+    </div>
+    <div class="popup-actions" style="margin-top:8px;">
+      <button onclick="closeCartDiscountDetail()" style="padding:8px 16px;background:#ea580c;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Tutup</button>
+    </div>
+  `;
+  modal.style.display = 'flex';
+};
+
+window.toggleMainCat = (id, btnEl) => {
+  const el = document.getElementById(id);
+  const arrow = btnEl.querySelector('div:last-child');
+  if (el.style.display === 'none') {
+    el.style.display = 'block';
+    arrow.textContent = '▲ tutup';
+  } else {
+    el.style.display = 'none';
+    arrow.textContent = '▼ buka detail';
+  }
+};
+
+window.toggleSubCat = (id, btnEl) => {
+  const el = document.getElementById(id);
+  const arrow = btnEl.querySelector('div:last-child');
+  if (el.style.display === 'none') {
+    el.style.display = 'block';
+    arrow.textContent = '▲ tutup';
+  } else {
+    el.style.display = 'none';
+    arrow.textContent = '▼ buka';
+  }
+};
+
+window.closeCartDiscountDetail = () => {
+  const modal = document.getElementById('cart-discount-modal');
+  if (modal) modal.style.display = 'none';
+};
+
 window.hitungKembalian = () => {
   if (selectedChannel === 'Online') return;
-  const total = cart.reduce((sum, c) => sum + (getCartItemEffectivePrice(c) * c.qty), 0);
+  const { totalDiscount } = hitungDiskonKeranjang();
+  const baseTotal = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
+  const total = baseTotal - totalDiscount;
   const cashPaidEl = document.getElementById('cash-paid');
   const disp = document.getElementById('change-display');
   if (!cashPaidEl || !disp) return;
@@ -859,7 +1415,9 @@ window.hitungKembalian = () => {
 // Hitung dan tampilkan potongan (%) dan rupiah untuk mode Online
 window.hitungDiskonOnline = () => {
   if (selectedChannel !== 'Online') return;
-  const total = cart.reduce((sum, c) => sum + (getCartItemEffectivePrice(c) * c.qty), 0);
+  const { totalDiscount } = hitungDiskonKeranjang();
+  const baseTotal = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
+  const total = baseTotal - totalDiscount;
   const setoranEl = document.getElementById('online-total-setoran');
   const infoEl = document.getElementById('online-discount-info');
   const pctEl = document.getElementById('online-discount-pct');
@@ -890,7 +1448,9 @@ window.simpanTransaksi = async () => {
   const now = new Date();
   const dateStr = now.toLocaleDateString('en-CA');
   const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-  const total = cart.reduce((sum, c) => sum + (getCartItemEffectivePrice(c) * c.qty), 0);
+  const { totalDiscount } = hitungDiskonKeranjang();
+  const baseTotal = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
+  const total = baseTotal - totalDiscount;
   const itemsText = cart.map(c => `${c.name} (${c.qty}x)`).join(", ");
 
   // Ambil data pelanggan online jika mode Online
@@ -920,7 +1480,7 @@ window.simpanTransaksi = async () => {
     customerName: onlineCustomerName || selectedCustomerName || 'Umum',
     deliveryApp: onlineDeliveryApp || null,
     totalSetoran: selectedChannel === 'Online' ? onlineTotalSetoran : null,
-    items: cart.map(c => ({ ...c, price: getCartItemEffectivePrice(c) })),
+    items: cart.map(c => ({ ...c })),
     itemsText,
     total
   });
@@ -1530,19 +2090,25 @@ let menuMultiGroup = 'Makanan';
 let menuMultiMode = 'cart'; // 'cart' atau 'diskon'
 let menuMultiSubcatFilter = ''; // '' = tampilkan semua (tidak difilter sub kategori)
 let selectedMenuMulti = new Set();
+let menuMultiQty = new Map(); // { [menuId]: qty } jumlah item per menu yang dipilih
+let diskonExpandedGroups = {}; // { [subcat]: true } untuk expand/tutup detail item
 
 // Buka popup pilihan multi menu -> langsung tampilkan semua menu (filter semua)
 window.openMenuMultiPopup = (group, mode) => {
   menuMultiMode = mode || 'cart';
   menuMultiGroup = group || 'Makanan';
-  if (menuMultiMode === 'cart') {
-    menuMultiSubcatFilter = '';
-    selectedMenuMulti.clear();
-  }
+  menuMultiSubcatFilter = '';
+  selectedMenuMulti.clear();
+  menuMultiQty.clear();
   const popup = document.getElementById('menu-multi-popup');
   if (!popup) return;
   const search = document.getElementById('menu-multi-search');
   if (search) search.value = '';
+  // Update label tombol aksi sesuai mode
+  const addBtn = document.getElementById('menu-multi-add-btn');
+  if (addBtn) {
+    addBtn.textContent = menuMultiMode === 'cart' ? 'Tambah ke Keranjang' : 'Tambah Diskon';
+  }
   // tandai tombol utama aktif
   document.querySelectorAll('.main-filter-btn').forEach(b => b.classList.remove('active'));
   const mainBtn = Array.from(document.querySelectorAll('.main-filter-btn')).find(
@@ -1550,6 +2116,8 @@ window.openMenuMultiPopup = (group, mode) => {
   if (mainBtn) mainBtn.classList.add('active');
   renderMenuMultiSubcatFilters();
   renderMenuMultiList();
+  const cbAll = document.getElementById('menu-multi-select-all');
+  if (cbAll) cbAll.checked = false;
   popup.classList.remove('popup-hidden');
 };
 
@@ -1566,7 +2134,7 @@ window.setMenuMultiGroup = (group, btn) => {
   menuMultiGroup = group;
   if (menuMultiMode === 'cart') {
     menuMultiSubcatFilter = '';
-    selectedMenuMulti.clear();
+    // selectedMenuMulti.dihapus sengaja: agar pilihan Makanan & Minuman tetap tersimpan saat pindah grup
   }
   document.querySelectorAll('.main-filter-btn').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
@@ -1579,7 +2147,8 @@ window.setMenuMultiGroup = (group, btn) => {
 // Pilih sub kategori (jenis dari input admin) -> saring daftar menu
 window.setMenuMultiSubcatFilter = (s) => {
   menuMultiSubcatFilter = s;
-  if (menuMultiMode === 'cart') selectedMenuMulti.clear();
+  // Jangan hapus selectedMenuMulti: pilihan antar jenis tetap tersimpan,
+  // makanan yang punya 2 jenis akan otomatis terpilih di keduanya
   renderMenuMultiSubcatFilters();
   renderMenuMultiList();
 };
@@ -1614,6 +2183,14 @@ window.renderMenuMultiList = () => {
   const terpilih = selectedMenuMulti.size;
   if (countEl) countEl.textContent = `Ditemukan ${totalMenu} menu • ${terpilih} dipilih`;
 
+  // Sinkronkan state checkbox "Pilih semua"
+  const cbAll = document.getElementById('menu-multi-select-all');
+  if (cbAll) {
+    const visibleSelected = filtered.filter(m => selectedMenuMulti.has(m.id)).length;
+    cbAll.checked = totalMenu > 0 && visibleSelected === totalMenu;
+    cbAll.indeterminate = visibleSelected > 0 && visibleSelected < totalMenu;
+  }
+
   if (filtered.length === 0) {
     container.innerHTML = `<p style="color:#9ca3af; font-size:0.85rem; padding:10px;">Tidak ada menu.</p>`;
     return;
@@ -1624,7 +2201,15 @@ window.renderMenuMultiList = () => {
     const subcat = cats.find(c => c !== menuMultiGroup) || '-';
     const checked = selectedMenuMulti.has(m.id) ? 'checked' : '';
     const selClass = selectedMenuMulti.has(m.id) ? 'selected' : '';
+    const qty = menuMultiQty.get(m.id) || 1;
     const safeId = String(m.id).replace(/'/g, "\\'");
+    const qtyControls = checked ? `
+      <div style="display:flex;align-items:center;gap:4px;">
+        <button type="button" onclick="qtyMinus('${safeId}')" style="width:24px;height:24px;border:1px solid #d1d5db;border-radius:4px;background:#fff;cursor:pointer;font-size:0.85rem;font-weight:600;color:#374151;display:flex;align-items:center;justify-content:center;">−</button>
+        <span style="min-width:20px;text-align:center;font-size:0.85rem;font-weight:600;color:#111827;">${qty}</span>
+        <button type="button" onclick="qtyPlus('${safeId}')" style="width:24px;height:24px;border:1px solid #d1d5db;border-radius:4px;background:#fff;cursor:pointer;font-size:0.85rem;font-weight:600;color:#374151;display:flex;align-items:center;justify-content:center;">+</button>
+      </div>
+    ` : '';
     return `
       <label class="multi-menu-item ${selClass}" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #f3f4f6;cursor:pointer;">
         <input type="checkbox" value="${safeId}" onchange="toggleMenuMulti('${safeId}')" ${checked} style="width:18px;height:18px;" />
@@ -1632,6 +2217,7 @@ window.renderMenuMultiList = () => {
           <div class="menu-name" style="margin-bottom:2px;">${String(m.name)}</div>
           <div style="font-size:0.8rem;color:#6b7280;">${String(subcat)} • ${rupiah(m.price)}</div>
         </div>
+        ${qtyControls}
       </label>
     `;
   }).join('');
@@ -1639,10 +2225,56 @@ window.renderMenuMultiList = () => {
 
 // Toggle pilihan satu menu (multi-select)
 window.toggleMenuMulti = (id) => {
-  if (selectedMenuMulti.has(id)) selectedMenuMulti.delete(id);
-  else selectedMenuMulti.add(id);
+  if (selectedMenuMulti.has(id)) {
+    selectedMenuMulti.delete(id);
+    menuMultiQty.delete(id);
+  } else {
+    selectedMenuMulti.add(id);
+    if (!menuMultiQty.has(id)) menuMultiQty.set(id, 1);
+  }
   const countEl = document.getElementById('menu-multi-count');
   if (countEl) countEl.textContent = `Ditemukan ${document.getElementById('menu-multi-items').querySelectorAll('.multi-menu-item').length} menu • ${selectedMenuMulti.size} dipilih`;
+  renderMenuMultiList();
+};
+
+// Kurangi jumlah item pada menu yang dipilih
+window.qtyMinus = (id) => {
+  const q = menuMultiQty.get(id) || 1;
+  if (q > 1) menuMultiQty.set(id, q - 1);
+  renderMenuMultiList();
+};
+
+// Tambah jumlah item pada menu yang dipilih
+window.qtyPlus = (id) => {
+  const q = menuMultiQty.get(id) || 1;
+  menuMultiQty.set(id, q + 1);
+  renderMenuMultiList();
+};
+
+// Pilih / batalkan semua menu yang tampil sesuai filter saat ini
+window.toggleSelectAllMulti = () => {
+  const term = (document.getElementById('menu-multi-search').value || '').toLowerCase();
+  const filtered = menus.filter(m => {
+    const cats = Array.isArray(m.category) ? m.category : [(m.category || 'Makanan')];
+    if (!cats.includes(menuMultiGroup)) return false;
+    if (menuMultiSubcatFilter && !cats.includes(menuMultiSubcatFilter)) return false;
+    return m.name.toLowerCase().includes(term);
+  });
+  const allSelected = filtered.every(m => selectedMenuMulti.has(m.id));
+  const cb = document.getElementById('menu-multi-select-all');
+  if (cb) cb.checked = !allSelected;
+
+  if (allSelected) {
+    filtered.forEach(m => selectedMenuMulti.delete(m.id));
+  } else {
+    filtered.forEach(m => {
+      selectedMenuMulti.add(m.id);
+      if (!menuMultiQty.has(m.id)) menuMultiQty.set(m.id, 1);
+    });
+  }
+
+  const countEl = document.getElementById('menu-multi-count');
+  if (countEl) countEl.textContent = `Ditemukan ${filtered.length} menu • ${selectedMenuMulti.size} dipilih`;
   renderMenuMultiList();
 };
 
@@ -1654,84 +2286,233 @@ window.addMultiToCart = () => {
     selectedMenuMulti.forEach(id => {
       const menu = menus.find(m => m.id === id);
       if (menu && !discountItems.find(d => d.id === id)) {
-        discountItems.push({ ...menu });
+        discountItems.push({ ...menu, qty: menuMultiQty.get(id) || 1 });
       }
     });
     closeMenuMultiPopup();
     renderDiskonBar();
+    renderDiskonItems();
     menuMultiMode = 'cart';
     return;
   }
 
-  selectedMenuMulti.forEach(id => addToCart(id));
+  selectedMenuMulti.forEach(id => {
+    const qty = menuMultiQty.get(id) || 1;
+    for (let i = 0; i < qty; i++) addToCart(id);
+  });
   closeMenuMultiPopup();
 };
 
 // ================= DISKON BAR (tombol mata 👁 di samping Diskon +) =================
 
-// Render tampilan bar diskon (tombol mata + jumlah item)
+// Render tampilan bar diskon (tombol mata + jumlah item) untuk form Tambah Menu dan popup Edit Menu
 window.renderDiskonBar = () => {
+  const n = discountItems.length;
+
+  // Form Tambah Menu
   const eyeBtn = document.getElementById('btn-diskon-eye');
   const countEl = document.getElementById('diskon-count');
   const amountWrapper = document.getElementById('diskon-amount-wrapper');
-  if (!eyeBtn || !countEl) return;
-  const n = discountItems.length;
-  countEl.textContent = n + ' item';
-  eyeBtn.style.display = n > 0 ? 'flex' : 'none';
-  if (amountWrapper) amountWrapper.style.display = n > 0 ? 'block' : 'none';
-};
-
-// Tampilkan / sembunyikan panel daftar item diskon
-window.toggleDiskonView = () => {
-  const panel = document.getElementById('diskon-panel');
-  if (!panel) return;
-  const isHidden = panel.style.display === 'none';
-  panel.style.display = isHidden ? 'block' : 'none';
-  renderDiskonItems();
-};
-
-// Render daftar item di dalam panel diskon
-window.renderDiskonItems = () => {
-  const container = document.getElementById('diskon-items-list');
-  if (!container) return;
-  if (discountItems.length === 0) {
-    container.innerHTML = `<p style="color:#9ca3af; font-size:0.85rem; padding:8px;">Belum ada item diskon.</p>`;
-    return;
+  if (eyeBtn && countEl) {
+    countEl.textContent = n + ' item';
+    eyeBtn.style.display = n > 0 ? 'flex' : 'none';
+    if (amountWrapper) amountWrapper.style.display = n > 0 ? 'block' : 'none';
   }
-  container.innerHTML = discountItems.map((d, i) => `
-    <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border:1px solid #e5e7eb; border-radius:8px; margin-bottom:6px; background:#fffbeb;">
-      <div>
-        <div style="font-weight:600; font-size:0.85rem;">${d.name}</div>
-        <div style="font-size:0.75rem; color:#6b7280;">${rupiah(d.price)}</div>
-      </div>
-      <button type="button" onclick="hapusDiskon(${i})" style="padding:4px 8px; background:#fee2e2; color:#dc2626; border:none; border-radius:4px; font-size:0.75rem; cursor:pointer;">Hapus</button>
-    </div>
-  `).join('');
+
+  // Popup Edit Menu
+  const eyeBtnEdit = document.getElementById('btn-diskon-eye-edit');
+  const countElEdit = document.getElementById('diskon-count-edit');
+  const amountWrapperEdit = document.getElementById('diskon-amount-wrapper-edit');
+  if (eyeBtnEdit && countElEdit) {
+    countElEdit.textContent = n + ' item';
+    eyeBtnEdit.style.display = n > 0 ? 'flex' : 'none';
+    if (amountWrapperEdit) amountWrapperEdit.style.display = n > 0 ? 'block' : 'none';
+  }
 };
 
-// Hapus satu item diskon berdasarkan index
-window.hapusDiskon = (index) => {
+// Tampilkan / sembunyikan panel daftar item diskon (type: 'main' = form Tambah Menu, 'edit' = popup Edit Menu)
+window.toggleDiskonView = (type) => {
+  const panel = document.getElementById('diskon-panel');
+  const panelEdit = document.getElementById('diskon-panel-edit');
+  if (type === 'edit') {
+    if (!panelEdit) return;
+    const isHidden = panelEdit.style.display === 'none';
+    // Saat membuka panel edit, sembunyikan panel utama
+    if (panel) panel.style.display = 'none';
+    panelEdit.style.display = isHidden ? 'block' : 'none';
+    // Render hanya ke panel edit, bukan ke panel utama
+    if (!isHidden) renderDiskonItems('diskon-items-list-edit');
+  } else {
+    if (!panel) return;
+    const isHidden = panel.style.display === 'none';
+    // Saat membuka panel utama, sembunyikan panel edit
+    if (panelEdit) panelEdit.style.display = 'none';
+    panel.style.display = isHidden ? 'block' : 'none';
+    // Render hanya ke panel utama, bukan ke panel edit
+    if (!isHidden) renderDiskonItems('diskon-items-list');
+  }
+};
+
+// Render daftar item di dalam panel diskon (targetId: 'diskon-items-list' atau 'diskon-items-list-edit', kosong = keduanya)
+window.renderDiskonItems = (targetId) => {
+  const renderTo = (containerId) => {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    if (discountItems.length === 0) {
+      container.innerHTML = `<p style="color:#9ca3af; font-size:0.85rem; padding:8px;">Belum ada item diskon.</p>`;
+      return;
+    }
+
+    // Dapatkan sub kategori dari menu (kategori yang bukan Makanan/Minuman)
+    const getSubcats = (m) => {
+      const cats = Array.isArray(m.category) ? m.category : [(m.category || 'Makanan')];
+      return cats.filter(c => c !== 'Makanan' && c !== 'Minuman');
+    };
+
+    // Kelompokkan discountItems berdasarkan sub kategori (item bisa muncul di beberapa sub kategori)
+    const bySubcat = {};
+    discountItems.forEach(d => {
+      const subcats = getSubcats(d);
+      if (subcats.length === 0) {
+        if (!bySubcat['Semua']) bySubcat['Semua'] = [];
+        bySubcat['Semua'].push(d);
+      } else {
+        subcats.forEach(sc => {
+          if (!bySubcat[sc]) bySubcat[sc] = [];
+          bySubcat[sc].push(d);
+        });
+      }
+    });
+
+    let html = '';
+
+    // Untuk setiap sub kategori, cek apakah SEMUA menu dari sub kategori tersebut ada di discountItems
+    Object.entries(bySubcat).forEach(([subcat, items]) => {
+      // Semua menu dari sub kategori ini (sesuai grup utama saat ini)
+      const allInSubcat = menus.filter(m => {
+        const cats = Array.isArray(m.category) ? m.category : [(m.category || 'Makanan')];
+        if (!cats.includes(menuMultiGroup)) return false;
+        const subcats = getSubcats(m);
+        return subcats.includes(subcat) || (subcat === 'Semua' && subcats.length === 0);
+      });
+
+      const semuaTerpilih = allInSubcat.length > 0 && allInSubcat.every(m => discountItems.some(d => d.id === m.id));
+      const isExpanded = diskonExpandedGroups[subcat] === true;
+
+      if (semuaTerpilih) {
+        // Baris ringkas judul sub kategori (klik untuk expand/tutup detail)
+        html += `<div style="border:1px solid #fcd34d; border-radius:8px; margin-bottom:6px; background:#fffbeb; overflow:hidden;">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; cursor:pointer;" onclick="toggleDiskonGroup('${String(subcat).replace(/'/g, "\\'")}')">
+            <div>
+              <div style="font-weight:600; font-size:0.85rem;">📁 ${subcat}</div>
+              <div style="font-size:0.75rem; color:#6b7280;">${items.length} item target diskon (semua)</div>
+            </div>
+            <div style="font-size:0.7rem; color:#16a34a;">${isExpanded ? '▲ tutup' : '▼ buka detail'}</div>
+            <button type="button" onclick="event.stopPropagation(); hapusDiskonGroup('${String(subcat).replace(/'/g, "\\'")}')" style="padding:4px 8px; background:#fee2e2; color:#dc2626; border:none; border-radius:4px; font-size:0.75rem; cursor:pointer;">Hapus Semua</button>
+          </div>`;
+
+        if (isExpanded) {
+          items.forEach((d) => {
+            html += `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; border-top:1px solid #fcd34d; background:#fffbeb;">
+              <div style="font-weight:600; font-size:0.85rem;">${String(d.name)}</div>
+              <div style="font-size:0.75rem; color:#6b7280;">${rupiah(d.price)}</div>
+              <button type="button" onclick="event.stopPropagation(); hapusDiskon('${String(d.id).replace(/'/g, "\\'")}')" style="padding:2px 6px; background:#fee2e2; color:#dc2626; border:none; border-radius:4px; font-size:0.7rem; cursor:pointer;">Hapus</button>
+            </div>`;
+          });
+        }
+
+        html += `</div>`;
+      } else {
+        // Tampilkan individual per item
+        items.forEach((d) => {
+          html += `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border:1px solid #e5e7eb; border-radius:8px; margin-bottom:6px; background:#fffbeb;">
+            <div>
+              <div style="font-weight:600; font-size:0.85rem;">${String(d.name)}</div>
+              <div style="font-size:0.75rem; color:#6b7280;">${rupiah(d.price)}</div>
+            </div>
+            <button type="button" onclick="hapusDiskon('${String(d.id).replace(/'/g, "\\'")}')" style="padding:4px 8px; background:#fee2e2; color:#dc2626; border:none; border-radius:4px; font-size:0.75rem; cursor:pointer;">Hapus</button>
+          </div>`;
+        });
+      }
+    });
+
+    container.innerHTML = html;
+  };
+  if (targetId) {
+    renderTo(targetId);
+  } else {
+    renderTo('diskon-items-list');
+    renderTo('diskon-items-list-edit');
+  }
+};
+
+// Hapus satu item diskon berdasarkan id
+window.hapusDiskon = (itemId) => {
+  const index = discountItems.findIndex(d => d.id === itemId);
+  if (index === -1) return;
   discountItems.splice(index, 1);
   renderDiskonBar();
   renderDiskonItems();
   if (discountItems.length === 0) {
     const panel = document.getElementById('diskon-panel');
+    const panelEdit = document.getElementById('diskon-panel-edit');
     if (panel) panel.style.display = 'none';
+    if (panelEdit) panelEdit.style.display = 'none';
   }
 };
 
-// Hapus semua item diskon
+// Toggle expand/tutup detail item pada satu sub kategori
+window.toggleDiskonGroup = (subcat) => {
+  diskonExpandedGroups[subcat] = !diskonExpandedGroups[subcat];
+  renderDiskonItems();
+};
+
+// Hapus semua item diskon dari satu sub kategori
+window.hapusDiskonGroup = (subcat) => {
+  const getSubcats = (m) => {
+    const cats = Array.isArray(m.category) ? m.category : [(m.category || 'Makanan')];
+    return cats.filter(c => c !== 'Makanan' && c !== 'Minuman');
+  };
+  discountItems = discountItems.filter(d => {
+    const subcats = getSubcats(d);
+    if (subcats.length === 0) return subcat !== 'Semua';
+    return !subcats.includes(subcat);
+  });
+  delete diskonExpandedGroups[subcat];
+  renderDiskonBar();
+  renderDiskonItems();
+  if (discountItems.length === 0) {
+    const panel = document.getElementById('diskon-panel');
+    const panelEdit = document.getElementById('diskon-panel-edit');
+    if (panel) panel.style.display = 'none';
+    if (panelEdit) panelEdit.style.display = 'none';
+  }
+};
+
+// Hapus semua item diskon (kedua form)
 window.hapusSemuaDiskon = () => {
   discountItems = [];
+  diskonExpandedGroups = {};
   renderDiskonBar();
   renderDiskonItems();
   const panel = document.getElementById('diskon-panel');
+  const panelEdit = document.getElementById('diskon-panel-edit');
   if (panel) panel.style.display = 'none';
+  if (panelEdit) panelEdit.style.display = 'none';
+};
+
+// Hapus semua item diskon dari popup Edit Menu
+window.hapusSemuaDiskonEdit = () => {
+  discountItems = [];
+  diskonExpandedGroups = {};
+  renderDiskonBar();
+  renderDiskonItems();
+  const panelEdit = document.getElementById('diskon-panel-edit');
+  if (panelEdit) panelEdit.style.display = 'none';
 };
 
 // Simpan aturan diskon (trigger = menu yang sedang dibuat di form Tambah Menu)
 window.simpanDiskon = () => {
-  if (discountItems.length === 0) return alert("Pilih minimal 1 item target diskon!");
   const diskonAmount = window.parseRupiahInput(document.getElementById('diskon-amount')?.value || '0');
   if (!diskonAmount || diskonAmount <= 0) return alert("Masukkan nominal diskon!");
 
@@ -1740,6 +2521,18 @@ window.simpanDiskon = () => {
 
   const triggerMenu = menus.find(m => m.name === triggerName);
   if (!triggerMenu) return alert("Menu trigger '" + triggerName + "' belum tersimpan. Simpan menu dulu!");
+
+  // Jika tidak ada item target, tidak menyimpan aturan baru (diskon dihapus)
+  if (discountItems.length === 0) {
+    discountItems = [];
+    diskonExpandedGroups = {};
+    renderDiskonBar();
+    renderDiskonItems();
+    const diskonAmountInput = document.getElementById('diskon-amount');
+    if (diskonAmountInput) diskonAmountInput.value = "";
+    alert("Item target diskon sudah dihapus. Aturan diskon tidak disimpan.");
+    return;
+  }
 
   // Cek duplikasi aturan (trigger + target sama)
   const exists = discountRules.some(r =>
@@ -1757,6 +2550,7 @@ window.simpanDiskon = () => {
     createdAt: new Date().getTime()
   }).then(() => {
     discountItems = [];
+    diskonExpandedGroups = {};
     renderDiskonBar();
     renderDiskonItems();
     const diskonAmountInput = document.getElementById('diskon-amount');

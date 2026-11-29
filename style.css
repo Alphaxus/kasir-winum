@@ -188,6 +188,46 @@ button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; tr
   padding: 6px 0;
 }
 
+/* Tabel daftar menu manage - batasi lebar agar tidak keluar kotak */
+#manage-menu-list {
+  max-width: 100%;
+  overflow-x: auto;
+}
+#manage-menu-list table {
+  width: 100%;
+  border-collapse: collapse;
+  box-sizing: border-box;
+  table-layout: fixed;
+  margin-bottom: 4px;
+}
+#manage-menu-list th,
+#manage-menu-list td {
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 6px 8px;
+}
+#manage-menu-list td:nth-child(2) {
+  white-space: normal;
+  text-overflow: clip;
+}
+#manage-menu-list thead th {
+  background: #fef3c7;
+  color: #92400e;
+  font-weight: 700;
+  border-bottom: 2px solid #d97706;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+#manage-menu-list tbody tr {
+  border-bottom: 1px solid #e5e7eb;
+  background: #fff;
+  position: relative;
+  z-index: 1;
+}
+
 .menu-category-logo {
   font-size: 1.5rem;
   width: 40px;
@@ -250,6 +290,9 @@ button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; tr
 .qty-controls { display: flex; align-items: center; gap: 8px; }
 .qty-btn { width: 28px; height: 28px; background: #f3f4f6; border-radius: 6px; font-weight: bold; }
 .total-box { display: flex; justify-content: space-between; font-size: 1.15rem; font-weight: 700; margin: 12px 0; padding-top: 8px; border-top: 2px solid #f3f4f6; }
+.cart-discount-row { display: flex; justify-content: space-between; align-items: center; font-size: 1rem; color: #dc2626; margin: 4px 0; font-weight: 600; }
+.cart-discount-note { margin-top: 2px; margin-bottom: 8px; font-weight: 500; }
+.cart-discount-eye { width: 26px; height: 26px; background: #fcd34d; color: #92400e; border: none; border-radius: 6px; font-size: 0.9rem; cursor: pointer; margin-left: 10px; display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
 
 /* Rekap & Riwayat */
 .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
@@ -624,6 +667,8 @@ nav span { font-size: 1.2rem; }
   font-size: 0.8rem;
   color: #4b5563;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .subcat-chip.active {
   border-color: #ea580c;

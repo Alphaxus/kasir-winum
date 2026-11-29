@@ -78,47 +78,36 @@
                 <div id="kasir-offline-view" style="display:block;">
                     <h3>Pilih Menu</h3>
                     <div class="menu-categories">
-                        <!-- Kolom Makanan -->
-                        <div class="menu-category-column">
-                            <div class="menu-category-title-section">
-                                <div class="menu-category-main-title">Makanan</div>
+                        <!-- Tombol Tambah Menu tunggal (+) untuk Makanan & Minuman -->
+                        <div style="margin-bottom:12px; text-align:center;">
+                            <div class="menu-category-add-section" onclick="openMenuMultiPopup('Makanan')" style="display:inline-flex;">
+                                <div class="menu-category-logo">+</div>
+                                <div class="menu-category-add-label">+ Tambah Menu</div>
+                                <span class="menu-category-toggle">▼</span>
                             </div>
+                        </div>
+                        <!-- Kolom Makanan (dropdown overlay, hanya untuk filter internal) -->
+                        <div class="menu-category-column">
                             <div class="menu-category-dropdown-wrapper"
                                 style="position:relative; display:inline-block; width:100%;">
-                                <div class="menu-category-add-section" onclick="openMenuMultiPopup('Makanan')">
-                                    <div class="menu-category-logo">🍔</div>
-                                    <div class="menu-category-add-label">+ Tambah Makanan</div>
-                                    <span class="menu-category-toggle">▼</span>
-                                </div>
                                 <div class="menu-dropdown-overlay" id="menu-makanan-list" style="display:none;">
                                     <input type="text" class="menu-search" placeholder="Cari makanan..."
                                         oninput="filterMenu('makanan', this.value)">
                                     <div class="menu-items-list" id="menu-makanan-items">
-                                        <p style="color:#9ca3af; font-size:0.85rem;">Klik "+ Tambah Makanan" untuk
-                                            menampilkan daftar.</p>
+                                        <p style="color:#9ca3af; font-size:0.85rem;">Gunakan tombol "+ Tambah Menu" untuk memilih makanan dan minuman.</p>
                                     </div>
                                 </div>
                             </div>
                         </div>
-
-                        <!-- Kolom Minuman -->
+                        <!-- Kolom Minuman (dropdown overlay, hanya untuk filter internal) -->
                         <div class="menu-category-column">
-                            <div class="menu-category-title-section">
-                                <div class="menu-category-main-title">Minuman</div>
-                            </div>
                             <div class="menu-category-dropdown-wrapper"
                                 style="position:relative; display:inline-block; width:100%;">
-                                <div class="menu-category-add-section" onclick="openMenuMultiPopup('Minuman')">
-                                    <div class="menu-category-logo">🥤</div>
-                                    <div class="menu-category-add-label">+ Tambah Minuman</div>
-                                    <span class="menu-category-toggle">▼</span>
-                                </div>
                                 <div class="menu-dropdown-overlay" id="menu-minuman-list" style="display:none;">
                                     <input type="text" class="menu-search" placeholder="Cari minuman..."
                                         oninput="filterMenu('minuman', this.value)">
                                     <div class="menu-items-list" id="menu-minuman-items">
-                                        <p style="color:#9ca3af; font-size:0.85rem;">Klik "+ Tambah Minuman" untuk
-                                            menampilkan daftar.</p>
+                                        <p style="color:#9ca3af; font-size:0.85rem;">Gunakan tombol "+ Tambah Menu" untuk memilih makanan dan minuman.</p>
                                     </div>
                                 </div>
                             </div>
@@ -152,47 +141,36 @@
 
                     <h3>Pilih Menu</h3>
                     <div class="menu-categories">
-                        <!-- Kolom Makanan -->
-                        <div class="menu-category-column">
-                            <div class="menu-category-title-section">
-                                <div class="menu-category-main-title">Makanan</div>
+                        <!-- Tombol Tambah Menu tunggal (+) untuk Makanan & Minuman -->
+                        <div style="margin-bottom:12px; text-align:center;">
+                            <div class="menu-category-add-section" onclick="openMenuMultiPopup('Makanan')" style="display:inline-flex;">
+                                <div class="menu-category-logo">+</div>
+                                <div class="menu-category-add-label">+ Tambah Menu</div>
+                                <span class="menu-category-toggle">▼</span>
                             </div>
+                        </div>
+                        <!-- Kolom Makanan (dropdown overlay, hanya untuk filter internal) -->
+                        <div class="menu-category-column">
                             <div class="menu-category-dropdown-wrapper"
                                 style="position:relative; display:inline-block; width:100%;">
-                                <div class="menu-category-add-section" onclick="openMenuMultiPopup('Makanan')">
-                                    <div class="menu-category-logo">🍔</div>
-                                    <div class="menu-category-add-label">+ Tambah Makanan</div>
-                                    <span class="menu-category-toggle">▼</span>
-                                </div>
                                 <div class="menu-dropdown-overlay" id="menu-makanan-items-list" style="display:none;">
                                     <input type="text" class="menu-search" placeholder="Cari makanan..."
                                         oninput="filterMenu('makanan', this.value)">
                                     <div class="menu-items-list" id="menu-makanan-items-online">
-                                        <p style="color:#9ca3af; font-size:0.85rem;">Klik "+ Tambah Makanan" untuk
-                                            menampilkan daftar.</p>
+                                        <p style="color:#9ca3af; font-size:0.85rem;">Gunakan tombol "+ Tambah Menu" untuk memilih makanan dan minuman.</p>
                                     </div>
                                 </div>
                             </div>
                         </div>
-
-                        <!-- Kolom Minuman -->
+                        <!-- Kolom Minuman (dropdown overlay, hanya untuk filter internal) -->
                         <div class="menu-category-column">
-                            <div class="menu-category-title-section">
-                                <div class="menu-category-main-title">Minuman</div>
-                            </div>
                             <div class="menu-category-dropdown-wrapper"
                                 style="position:relative; display:inline-block; width:100%;">
-                                <div class="menu-category-add-section" onclick="openMenuMultiPopup('Minuman')">
-                                    <div class="menu-category-logo">🥤</div>
-                                    <div class="menu-category-add-label">+ Tambah Minuman</div>
-                                    <span class="menu-category-toggle">▼</span>
-                                </div>
                                 <div class="menu-dropdown-overlay" id="menu-minuman-items-list" style="display:none;">
                                     <input type="text" class="menu-search" placeholder="Cari minuman..."
                                         oninput="filterMenu('minuman', this.value)">
                                     <div class="menu-items-list" id="menu-minuman-items-online">
-                                        <p style="color:#9ca3af; font-size:0.85rem;">Klik "+ Tambah Minuman" untuk
-                                            menampilkan daftar.</p>
+                                        <p style="color:#9ca3af; font-size:0.85rem;">Gunakan tombol "+ Tambah Menu" untuk memilih makanan dan minuman.</p>
                                     </div>
                                 </div>
                             </div>
@@ -204,6 +182,8 @@
                 <div class="card">
                     <h3>Keranjang Pesanan</h3>
                     <div id="cart-items"><p style="color:#9ca3af; font-size:0.85rem;">Belum ada item dipilih.</p></div>
+                    <div id="cart-food-drink-total" style="display:none; margin-bottom:8px;"></div>
+                    <div id="cart-discount" style="display:none;"></div>
                     <div class="total-box"><span>Total</span><span id="cart-total">Rp 0</span></div>
 
                     <!-- Offline: input uang diterima & kembalian -->
@@ -289,7 +269,7 @@
                     <button type="button" id="btn-diskon-add" onclick="openMenuMultiPopup('Makanan', 'diskon')" style="flex:1; padding:10px 14px; background:#ea580c; color:#fff; border:none; border-radius:8px; font-weight:700; font-size:0.95rem; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
                         Diskon <span style="font-size:1.15rem;">+</span>
                     </button>
-                    <button type="button" id="btn-diskon-eye" onclick="toggleDiskonView()" style="width:44px; height:44px; background:#d97706; color:#fff; border:none; border-radius:8px; font-size:1.4rem; display:flex; align-items:center; justify-content:center; cursor:pointer; display:none;" title="Lihat item diskon">
+                    <button type="button" id="btn-diskon-eye" onclick="toggleDiskonView('main')" style="width:44px; height:44px; background:#d97706; color:#fff; border:none; border-radius:8px; font-size:1.4rem; display:flex; align-items:center; justify-content:center; cursor:pointer; display:none;" title="Lihat item diskon">
                         👁️
                     </button>
                     <span id="diskon-count" style="font-size:0.8rem; color:#92400e; font-weight:600; margin-left:auto;">0 item</span>
@@ -426,6 +406,35 @@
                     <input type="text" inputmode="decimal" id="menu-edit-harga" placeholder="Harga default" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;" onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
 <button type="button" onclick="kaliSeribu(document.getElementById('menu-edit-harga'))">×1000</button>
                 </div>
+
+                <!-- Bar Diskon (Edit Menu) -->
+                <div class="diskon-bar" style="display:flex; align-items:center; gap:8px; margin:12px 0; padding:10px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:10px;">
+                    <button type="button" id="btn-diskon-add-edit" onclick="openMenuMultiPopup('Makanan', 'diskon')" style="flex:1; padding:10px 14px; background:#ea580c; color:#fff; border:none; border-radius:8px; font-weight:700; font-size:0.95rem; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
+                        Diskon <span style="font-size:1.15rem;">+</span>
+                    </button>
+                    <button type="button" id="btn-diskon-eye-edit" onclick="toggleDiskonView('edit')" style="width:44px; height:44px; background:#d97706; color:#fff; border:none; border-radius:8px; font-size:1.4rem; display:flex; align-items:center; justify-content:center; cursor:pointer; display:none;" title="Lihat item diskon">
+                        👁️
+                    </button>
+                    <span id="diskon-count-edit" style="font-size:0.8rem; color:#92400e; font-weight:600; margin-left:auto;">0 item</span>
+                </div>
+
+                <!-- Nominal Diskon per Item (Edit Menu) -->
+                <div id="diskon-amount-wrapper-edit" style="display:none; margin-top:8px;">
+                    <div style="font-size:0.75rem; color:#6b7280; margin-bottom:4px;">Nominal Diskon per Item</div>
+                    <div class="price-row">
+                        <input type="text" inputmode="decimal" id="diskon-amount-edit" placeholder="Contoh: 2 = 2.000" onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
+                        <button type="button" onclick="kaliSeribu(document.getElementById('diskon-amount-edit'))">×1000</button>
+                    </div>
+                </div>
+
+                <div id="diskon-panel-edit" style="display:none; margin-top:8px; padding:10px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:10px; max-height:260px; overflow-y:auto;">
+                    <div style="font-size:0.75rem; color:#6b7280; margin-bottom:6px; font-weight:600;">Item Diskon (target yang akan dikurangi harganya)</div>
+                    <div id="diskon-items-list-edit"></div>
+                    <div style="margin-top:10px; display:flex; gap:8px;">
+                        <button type="button" onclick="hapusSemuaDiskonEdit()" style="flex:1; padding:8px; background:#fee2e2; color:#dc2626; border:none; border-radius:6px; font-size:0.85rem; cursor:pointer;">Hapus Semua</button>
+                    </div>
+                </div>
+
                 <div class="popup-actions">
                     <button onclick="closeMenuEditPopup()">Batal</button>
                     <button class="btn-simpan" onclick="simpanEditMenu()">Simpan</button>
@@ -477,7 +486,11 @@
             <!-- Filter sub kategori (jenis dari input admin), "Semua" = tampilkan semua -->
             <div id="menu-multi-step-subcat" style="margin-bottom:10px;">
                 <div style="font-size:0.75rem;color:#6b7280;margin-bottom:6px;">Filter Jenis Kategori</div>
-                <div id="menu-multi-subcat-filters" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+                <div id="menu-multi-subcat-filters" style="display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding-bottom:6px;"></div>
+                <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:0.85rem;cursor:pointer;">
+                    <input type="checkbox" id="menu-multi-select-all" onchange="toggleSelectAllMulti()" style="width:16px;height:16px;" />
+                    <span>Pilih semua yang tampil</span>
+                </label>
             </div>
 
             <!-- Daftar item multi-pilihan -->
@@ -494,6 +507,14 @@
                 <button onclick="closeMenuMultiPopup()">Batal</button>
                 <button class="btn-simpan" id="menu-multi-add-btn" onclick="addMultiToCart()">Tambah Diskon</button>
             </div>
+        </div>
+    </div>
+
+    <!-- Modal Detail Diskon Keranjang -->
+    <div id="cart-discount-modal" class="popup-overlay" style="display:none;" onclick="closeCartDiscountDetail()">
+        <div class="popup-box" onclick="event.stopPropagation()">
+            <div class="popup-title">Detail Diskon</div>
+            <div id="cart-discount-detail-body"></div>
         </div>
     </div>
     <script type="module" src="script.js"></script>
