@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.alphaxus.twa",
+        "sha256_cert_fingerprints": ["ED:0C:4B:A8:24:2B:08:BF:43:12:35:C0:1E:BC:AE:1D:CB:6B:16:9A:C6:95:50:3C:4B:04:CC:C3:66:10:DC:51"]
+      }
+    }]
