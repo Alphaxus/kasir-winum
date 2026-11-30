@@ -651,8 +651,10 @@ function renderMenus() {
                     <td style="padding:6px 8px; font-weight:600;">${m.name}</td>
                     <td style="padding:6px 8px; text-align:right;">${rupiah(dp.price)}${dp.note}</td>
                     <td style="padding:6px 8px; text-align:center;">
-                      <button onclick="editMenu('${m.id}')" style="padding:4px 8px; background:#f59e0b; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; margin-right:4px;">Edit</button>
-                      <button onclick="hapusMenu('${m.id}')" style="padding:4px 8px; background:#dc2626; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer;">Hapus</button>
+                      <div style="display:flex; flex-direction:column; gap:2px; align-items:center;">
+                        <button onclick="editMenu('${m.id}')" style="padding:4px 8px; background:#f59e0b; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; width:70px;">Edit</button>
+                        <button onclick="hapusMenu('${m.id}')" style="padding:4px 8px; background:#dc2626; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; width:70px;">Hapus</button>
+                      </div>
                     </td>
                   </tr>
                 `;
@@ -777,10 +779,12 @@ const renderGroupNoActive = (mainCat, subcats) => {
                   <td style="padding:6px 8px; color:#6b7280;">${no++}</td>
                   <td style="padding:6px 8px; font-weight:600;">${m.name}</td>
                   <td style="padding:6px 8px; text-align:right;">${rupiah(dp.price)}${dp.note}</td>
-                  <td style="padding:6px 8px; text-align:center;">
-                    <button onclick="editMenu('${m.id}')" style="padding:4px 8px; background:#f59e0b; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; margin-right:4px;">Edit</button>
-                    <button onclick="hapusMenu('${m.id}')" style="padding:4px 8px; background:#dc2626; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer;">Hapus</button>
-                  </td>
+                    <td style="padding:6px 8px; text-align:center;">
+                      <div style="display:flex; flex-direction:column; gap:2px; align-items:center;">
+                        <button onclick="editMenu('${m.id}')" style="padding:4px 8px; background:#f59e0b; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; width:70px;">Edit</button>
+                        <button onclick="hapusMenu('${m.id}')" style="padding:4px 8px; background:#dc2626; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; width:70px;">Hapus</button>
+                      </div>
+                    </td>
                 </tr>
               `;
             }).join('')}
@@ -846,8 +850,10 @@ window.filterManageSubcat = (mainCat, subCat) => {
                     <td style="padding:6px 8px; font-weight:600;">${m.name}</td>
                     <td style="padding:6px 8px; text-align:right;">${rupiah(dp.price)}${dp.note}</td>
                     <td style="padding:6px 8px; text-align:center;">
-                      <button onclick="editMenu('${m.id}')" style="padding:4px 8px; background:#f59e0b; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; margin-right:4px;">Edit</button>
-                      <button onclick="hapusMenu('${m.id}')" style="padding:4px 8px; background:#dc2626; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer;">Hapus</button>
+                      <div style="display:flex; flex-direction:column; gap:2px; align-items:center;">
+                        <button onclick="editMenu('${m.id}')" style="padding:4px 8px; background:#f59e0b; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; width:70px;">Edit</button>
+                        <button onclick="hapusMenu('${m.id}')" style="padding:4px 8px; background:#dc2626; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; width:70px;">Hapus</button>
+                      </div>
                     </td>
                   </tr>
                 `;
