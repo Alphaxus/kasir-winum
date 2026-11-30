@@ -366,6 +366,15 @@ button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; tr
   font-size: 0.8rem;
   color: #6b7280;
 }
+.customer-name-link {
+  cursor: pointer;
+  color: #2563eb;
+  text-decoration: underline;
+}
+.customer-name-link:hover {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
 
 /* Edit Harga per Pelanggan Tab */
 .price-list-item {
@@ -631,6 +640,7 @@ nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-t
 nav button { background: none; color: #6b7280; font-size: 0.75rem; display: flex; flex-direction: column; align-items: center; gap: 3px; }
 nav button.active { color: #ea580c; }
 nav span { font-size: 1.2rem; }
+#btn-harga { display: none !important; }
 
 /* Online Cashier View Styles */
 #online-customer-id {

@@ -22,6 +22,7 @@ let cart = [];
 let selectedChannel = "Offline";
 let customers = [];
 let customerPrices = [];
+let priceDirectCustomerId = null;
 let deliveryApps = [];
 let menuCategories = [];
 let hasRunMigration = false;
@@ -31,12 +32,18 @@ let nextCustomerNumber = 1;
 let discountItems = []; // item target diskon (tombol mata 👁)
 let discountRules = []; // aturan diskon: { triggerMenuId, triggerMenuName, targetMenuIds[], discountAmount }
 
+// State filter daftar menu manage (agar tidak reset ke Semua setelah edit/simpan)
+let menuManageFilter = { mainCat: 'all', subCat: 'all' };
+
 // Tentukan kategori utama (Makanan/Minuman) berdasarkan grup kategori tiap item dalam array
 const getMainCat = (cats) => {
   for (const c of cats) {
+    const catName = String(c || '').trim();
+    if (catName.toLowerCase() === 'minuman') return 'Minuman';
+    if (catName.toLowerCase() === 'makanan') return 'Makanan';
     const catData = menuCategories.find(cat => cat.name === c);
     const grup = catData ? catData.group : (customCategories.get(c) || 'Makanan');
-    if (grup === 'Minuman') return 'Minuman';
+    if (String(grup).toLowerCase() === 'minuman') return 'Minuman';
   }
   return 'Makanan';
 };
@@ -184,9 +191,11 @@ onSnapshot(query(collection(db, "deliveryApps"), orderBy("name")), (snapshot) =>
 // 6. Dengarkan perubahan Kategori Menu secara Real-time
 onSnapshot(query(collection(db, "menuCategories"), orderBy("name")), (snapshot) => {
   menuCategories = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+  menuCategories.forEach(c => customCategories.set(c.name, c.group));
   renderQuickMenuLists();
   renderKategoriTable();
   tryRunMigration();
+  renderMenus();
 }, (err) => {
   console.error("Gagal memuat kategori menu:", err);
 });
@@ -237,6 +246,7 @@ window.switchTab = (tabName, btn) => {
   // Tutup dropdown pelanggan saat pindah dari tab Kasir
   const customerListEl = document.getElementById('customer-dropdown-list');
   if (customerListEl) customerListEl.style.display = 'none';
+  if (tabName !== 'harga') priceDirectCustomerId = null;
   if (tabName === 'harga') {
     renderPriceList();
   }
@@ -520,6 +530,18 @@ function hitungUlangHargaCart(customerId) {
 
   renderCart(); // tampilkan ulang keranjang dengan harga baru
 }
+
+// Dapatkan harga tampilan sesuai pelanggan yang dipilih
+const getDisplayPrice = (m) => {
+  if (selectedCustomerId) {
+    const cp = customerPrices.find(p => p.customerId === selectedCustomerId && p.menuId === m.id);
+    if (cp && cp.price) {
+      return { price: cp.price, note: ' (Harga Pelanggan)' };
+    }
+  }
+  return { price: m.price, note: '' };
+};
+
 // Render Menu di Tab Kasir & Tab Kelola Menu
 function renderMenus() {
   const kasirMakananItemsEl = document.getElementById('menu-makanan-items');
@@ -537,17 +559,6 @@ function renderMenus() {
     const cats = Array.isArray(m.category) ? m.category : [(m.category || 'Minuman')];
     return getMainCat(cats) === 'Minuman';
   });
-
-  // Helper: dapatkan harga tampilan sesuai pelanggan yang dipilih
-  const getDisplayPrice = (m) => {
-    if (selectedCustomerId) {
-      const cp = customerPrices.find(p => p.customerId === selectedCustomerId && p.menuId === m.id);
-      if (cp && cp.price) {
-        return { price: cp.price, note: ' (Harga Pelanggan)' };
-      }
-    }
-    return { price: m.price, note: '' };
-  };
 
   if (menus.length === 0) {
     kasirMakananItemsEl.innerHTML = `<p style="color:#9ca3af; font-size:0.85rem;">Belum ada menu. Buka tab <b>Menu</b> di bawah untuk menambah makanan.</p>`;
@@ -661,8 +672,16 @@ function renderMenus() {
     if (!mainCatOrder.includes(c)) orderedMainCats.push(c);
   });
 
-  listEl.innerHTML = orderedMainCats.map(mainCat => renderGroup(mainCat, byMainCat[mainCat])).join('');
-  renderQuickMenuLists();
+  // Terapkan filter yang sedang aktif, jangan reset ke Semua setelah edit/simpan
+  if (menuManageFilter.mainCat !== 'all') {
+    filterManageMenu(menuManageFilter.mainCat);
+    if (menuManageFilter.subCat && menuManageFilter.subCat !== 'all') {
+      filterManageSubcat(menuManageFilter.mainCat, menuManageFilter.subCat);
+    }
+  } else {
+    listEl.innerHTML = orderedMainCats.map(mainCat => renderGroup(mainCat, byMainCat[mainCat])).join('');
+    renderQuickMenuLists();
+  }
 }
 
 // Filter tombol daftar menu manage
@@ -674,6 +693,14 @@ window.filterManageMenu = (cat) => {
   });
   const btn = document.getElementById('manage-filter-' + cat.toLowerCase());
   if (btn) { btn.style.background = '#ea580c'; btn.style.color = '#fff'; }
+
+  // Simpan state filter agar tidak reset setelah render ulang
+  if (cat === 'all') {
+    menuManageFilter = { mainCat: 'all', subCat: 'all' };
+  } else {
+    menuManageFilter.mainCat = cat;
+    menuManageFilter.subCat = 'all';
+  }
 
   const subcatEl = document.getElementById('manage-filter-subcat');
   const listEl = document.getElementById('manage-menu-list');
@@ -775,6 +802,9 @@ window.filterManageSubcat = (mainCat, subCat) => {
   });
   const btn = document.getElementById('manage-subcat-' + subCat.replace(/\s+/g, '_'));
   if (btn) { btn.style.background = '#ea580c'; btn.style.color = '#fff'; }
+
+  menuManageFilter.mainCat = mainCat;
+  menuManageFilter.subCat = subCat;
 
   const listEl = document.getElementById('manage-menu-list');
 
@@ -913,6 +943,7 @@ window.editKategori = function(namaLama, grupLama, docId) {
     }
 
     namaInput.value = namaLama;
+    namaInput.dataset.namaLama = namaLama;
     grupInput.value = grupLama;
     docIdInput.value = docId || '';
     popup.classList.remove('popup-hidden');
@@ -932,19 +963,39 @@ window.simpanEditKategori = async function() {
   const namaInput = document.getElementById('kategori-edit-nama');
   const grupInput = document.getElementById('kategori-edit-grup');
   const docIdInput = document.getElementById('kategori-edit-doc-id');
-  const nama = namaInput ? namaInput.value.trim() : '';
+  const namaBaru = namaInput ? namaInput.value.trim() : '';
   const grup = grupInput ? grupInput.value : 'Makanan';
   const docId = docIdInput ? docIdInput.value : '';
+  const namaLama = namaInput ? namaInput.dataset.namaLama : '';
 
-  if (!nama) return alert("Isi nama kategori!");
+  if (!namaBaru) return alert("Isi nama kategori!");
 
   if (docId) {
-    await updateDoc(doc(db, "menuCategories", docId), { name: nama, group: grup });
+    await updateDoc(doc(db, "menuCategories", docId), { name: namaBaru, group: grup });
   }
+
+  // Update customCategories map: hapus nama lama, tambah nama baru
+  if (namaLama && namaLama !== namaBaru) {
+    customCategories.delete(namaLama);
+  }
+  customCategories.set(namaBaru, grup);
+
+  // Update semua menu yang menggunakan nama kategori lama -> ganti ke nama baru
+  if (namaLama && namaLama !== namaBaru) {
+    for (const m of menus) {
+      const cats = Array.isArray(m.category) ? m.category : [(m.category || 'Makanan')];
+      const newCats = cats.map(c => c === namaLama ? namaBaru : c);
+      if (JSON.stringify(newCats) !== JSON.stringify(cats)) {
+        await updateDoc(doc(db, "menus", m.id), { category: newCats });
+      }
+    }
+  }
+
   alert("Kategori diupdate!");
   closeKategoriEditPopup();
   renderQuickMenuLists();
   renderKategoriTable();
+  renderMenus();
 };
 
 // Hapus kategori
@@ -984,8 +1035,8 @@ window.editMenu = function(id) {
     catSel.innerHTML = allCats.map(c => `<option value="${c}">${c}</option>`).join('');
     
     const cats = Array.isArray(menu.category) ? menu.category : [(menu.category || 'Makanan')];
-    // Tampilkan kategori custom (bukan "Makanan") yang saat register, fallback ke "Makanan"
-    const defaultCat = cats.find(c => c && c !== 'Makanan') || 'Makanan';
+    // Ambil sub kategori (index 1) yang dipilih saat pertama kali menambah menu, fallback ke index 0
+    const defaultCat = cats[1] || cats[0] || 'Makanan';
     catSel.value = defaultCat;
 
     // Muat aturan diskon lama (jika ada) untuk menu yang diedit, agar muncul di tombol mata
@@ -1592,12 +1643,20 @@ function renderCustomerList() {
   el.innerHTML = customers.map(c => `
     <div class="customer-list-item">
       <div>
-        <strong>${c.name}</strong>
+        <strong class="customer-name-link" onclick="gotoHargaCustomer('${c.id}')">${c.name}</strong>
       </div>
       <button class="customer-delete-btn" onclick="hapusPelanggan('${c.id}')">Hapus</button>
     </div>
   `).join('');
 }
+
+// Klik nama pelanggan di Tab Pelanggan -> pindah ke Tab Harga dengan pelanggan tersebut terpilih
+window.gotoHargaCustomer = (customerId) => {
+  priceDirectCustomerId = customerId;
+  const select = document.getElementById('price-customer-select');
+  if (select) select.value = customerId;
+  switchTab('harga');
+};
 
 // Tambah pelanggan baru (OFFLINE ONLY - simpan ke collection customers)
 window.tambahPelanggan = async () => {
@@ -1731,18 +1790,35 @@ function renderPriceCustomerSelect() {
 window.renderPriceList = () => {
   const customerSelect = document.getElementById('price-customer-select');
   const listEl = document.getElementById('price-list');
+  const container = document.getElementById('price-customer-container');
+  const label = document.getElementById('price-customer-label');
+  const labelName = document.getElementById('price-customer-label-name');
   if (!listEl) return;
 
-  const customerId = customerSelect ? customerSelect.value : '';
-  if (!customerId) {
-    listEl.innerHTML = `<p style="color:#9ca3af; font-size:0.85rem;">Pilih pelanggan terlebih dahulu untuk mengedit harga.</p>`;
-    return;
-  }
+  let customerId = null;
+  let customer = null;
 
-  const customer = customers.find(c => c.id === customerId);
-  if (!customer) {
-    listEl.innerHTML = `<p style="color:#9ca3af; font-size:0.85rem;">Pelanggan tidak ditemukan.</p>`;
-    return;
+  if (priceDirectCustomerId) {
+    customerId = priceDirectCustomerId;
+    customer = customers.find(c => c.id === customerId);
+    if (container) container.style.display = 'none';
+    if (label) {
+      label.style.display = 'block';
+      if (labelName && customer) labelName.textContent = customer.name;
+    }
+  } else {
+    customerId = customerSelect ? customerSelect.value : '';
+    if (container) container.style.display = '';
+    if (label) label.style.display = 'none';
+    if (!customerId) {
+      listEl.innerHTML = `<p style="color:#9ca3af; font-size:0.85rem;">Pilih pelanggan terlebih dahulu untuk mengedit harga.</p>`;
+      return;
+    }
+    customer = customers.find(c => c.id === customerId);
+    if (!customer) {
+      listEl.innerHTML = `<p style="color:#9ca3af; font-size:0.85rem;">Pelanggan tidak ditemukan.</p>`;
+      return;
+    }
   }
 
   const customerPriceMap = {};

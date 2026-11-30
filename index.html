@@ -315,9 +315,13 @@
         <div id="tab-harga" class="tab-content">
             <div class="card">
                 <h3>Edit Harga per Pelanggan</h3>
-                <select id="price-customer-select" onchange="renderPriceList()">
-                    <option value="">-- Pilih Pelanggan --</option>
-                </select>
+                <button onclick="switchTab('pelanggan')" style="width:auto; padding:8px 14px; font-size:0.9rem; margin-bottom:10px; background:#6b7280; color:white; border:none; border-radius:6px; cursor:pointer;">← Kembali ke Pelanggan</button>
+                <div id="price-customer-container" style="margin-bottom:10px;">
+                    <select id="price-customer-select" onchange="renderPriceList()">
+                        <option value="">-- Pilih Pelanggan --</option>
+                    </select>
+                    <span id="price-customer-label" style="display:none; font-weight:600; color:#166534; font-size:1rem; margin-bottom:10px; display:block;">Pelanggan: <span id="price-customer-label-name"></span></span>
+                </div>
                 <div id="price-list" style="margin-top:12px;"></div>
                 <p style="font-size:0.8rem; color:#6b7280; margin-top:8px;">Kosongkan input untuk menggunakan harga
                     default.</p>
