@@ -1242,7 +1242,11 @@ function hitungDiskonKeranjang() {
     if (targets.length === 0) return;
     const targetSubtotal = targets.reduce((s, c) => s + c.price * c.qty, 0);
     if (targetSubtotal === 0) return;
-    const ruleDiscount = Math.min(rule.discountAmount || 0, targetSubtotal);
+    const targetQty = targets.reduce((s, c) => s + c.qty, 0);
+    const discountAmount = rule.discountAmount || 0;
+    // Setiap trigger (misal ayam katsu) beri 1 voucher diskon untuk 1 minuman.
+    // Maksimal diskon = min(voucher dari trigger, voucher yang bisa dipakai minuman, subtotal target)
+    const ruleDiscount = Math.min(discountAmount * triggerQty, discountAmount * targetQty, targetSubtotal);
     totalDiscount += ruleDiscount;
     const trigger = menus.find(m => m.id === rule.triggerMenuId);
     detail.push({
