@@ -380,7 +380,10 @@ window.tambahMenu = async () => {
   const grup = catData ? catData.group : (customCategories.get(category) || 'Makanan');
   const categories = category ? [grup, category] : ['Makanan'];
 
-  const menuData = { name, category: categories, price };
+  const menuData = { name, category: categories };
+  if (!hasVariant) {
+    menuData.price = price;
+  }
   if (hasVariant && variants.length > 0) {
     menuData.hasVariant = true;
     menuData.variants = variants;
@@ -600,6 +603,7 @@ const makananHtml = makanan.map(m => {
       priceNote = dp.note;
     }
     const variantBadge = hasVariants ? '<span style="font-size:0.65rem; background:#ea580c; color:#fff; padding:2px 6px; border-radius:4px; margin-left:6px;">Varian</span>' : '';
+    const variantNameDisplay = hasVariants ? ` ${cheapestVariant.name}` : '';
     const variantDropdown = hasVariants ? `
       <div class="variant-dropdown-wrapper" style="position:relative; display:inline-block;">
         <button type="button" class="variant-dropdown-toggle" onclick="event.stopPropagation(); toggleVariantDropdown('${m.id}', this)" 
@@ -612,7 +616,7 @@ const makananHtml = makanan.map(m => {
             const isCheapest = v === cheapestVariant;
             return `
               <button type="button" onclick="event.stopPropagation(); selectVariantForCart('${m.id}', ${idx})"
-                      style="width:100%; display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border:none; background:${isCheapest ? '#f0fdf4' : '#fff'}; cursor:pointer; text-align:left; border-bottom:${idx < m.variants.length - 1 ? '1px solid #f3f4f6' : 'none'};"
+                      style="width:100%; display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border:none; background:${isCheapest ? '#f0fdf4' : '#fff'}; cursor:pointer; text-align:left; border-bottom:${idx < m.variants.length - 1 ? '1px solid #f3f4f6' : 'none'};">
                       onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='${isCheapest ? '#f0fdf4' : '#fff'}'">
                 <div>
                   <div style="font-weight:600; font-size:0.85rem; color:#111827;">${v.name}${isCheapest ? ' <span style="font-size:0.65rem; background:#16a34a; color:#fff; padding:1px 4px; border-radius:3px; margin-left:4px;">Default</span>' : ''}</div>
@@ -629,7 +633,7 @@ const makananHtml = makanan.map(m => {
       <div class="menu-item-wrapper" style="position:relative;">
         <button class="menu-item" onclick="${hasVariants ? `addCheapestVariantToCart('${m.id}')` : `addToCart('${m.id}')`}" style="width:100%; text-align:left;">
           <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
-            <div class="menu-name" style="flex:1;">${m.name}${variantBadge}</div>
+            <div class="menu-name" style="flex:1;">${m.name}${variantNameDisplay}${variantBadge}</div>
             <div style="display:flex; align-items:center; gap:8px;">
               <div class="menu-price" style="font-weight:700; color:#ea580c;">${rupiah(displayPrice)}${priceNote}</div>
               ${variantDropdown}
@@ -652,6 +656,7 @@ const minumanHtml = minuman.map(m => {
       priceNote = dp.note;
     }
     const variantBadge = hasVariants ? '<span style="font-size:0.65rem; background:#ea580c; color:#fff; padding:2px 6px; border-radius:4px; margin-left:6px;">Varian</span>' : '';
+    const variantNameDisplay = hasVariants ? ` ${cheapestVariant.name}` : '';
     const variantDropdown = hasVariants ? `
       <div class="variant-dropdown-wrapper" style="position:relative; display:inline-block;">
         <button type="button" class="variant-dropdown-toggle" onclick="event.stopPropagation(); toggleVariantDropdown('${m.id}', this)" 
@@ -664,7 +669,7 @@ const minumanHtml = minuman.map(m => {
             const isCheapest = v === cheapestVariant;
             return `
               <button type="button" onclick="event.stopPropagation(); selectVariantForCart('${m.id}', ${idx})"
-                      style="width:100%; display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border:none; background:${isCheapest ? '#f0fdf4' : '#fff'}; cursor:pointer; text-align:left; border-bottom:${idx < m.variants.length - 1 ? '1px solid #f3f4f6' : 'none'};"
+                      style="width:100%; display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border:none; background:${isCheapest ? '#f0fdf4' : '#fff'}; cursor:pointer; text-align:left; border-bottom:${idx < m.variants.length - 1 ? '1px solid #f3f4f6' : 'none'};">
                       onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='${isCheapest ? '#f0fdf4' : '#fff'}'">
                 <div>
                   <div style="font-weight:600; font-size:0.85rem; color:#111827;">${v.name}${isCheapest ? ' <span style="font-size:0.65rem; background:#16a34a; color:#fff; padding:1px 4px; border-radius:3px; margin-left:4px;">Default</span>' : ''}</div>
@@ -681,7 +686,7 @@ const minumanHtml = minuman.map(m => {
       <div class="menu-item-wrapper" style="position:relative;">
         <button class="menu-item" onclick="${hasVariants ? `addCheapestVariantToCart('${m.id}')` : `addToCart('${m.id}')`}" style="width:100%; text-align:left;">
           <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
-            <div class="menu-name" style="flex:1;">${m.name}${variantBadge}</div>
+            <div class="menu-name" style="flex:1;">${m.name}${variantNameDisplay}${variantBadge}</div>
             <div style="display:flex; align-items:center; gap:8px;">
               <div class="menu-price" style="font-weight:700; color:#ea580c;">${rupiah(displayPrice)}${priceNote}</div>
               ${variantDropdown}
@@ -1220,7 +1225,10 @@ window.simpanEditMenu = async function() {
   const grupEdit = catDataEdit ? catDataEdit.group : (customCategories.get(kategori) || 'Makanan');
   const categories = kategori ? [grupEdit, kategori] : ['Makanan'];
 
-  const menuData = { name: nama, category: categories, price: harga };
+  const menuData = { name: nama, category: categories };
+  if (!hasVariant) {
+    menuData.price = harga;
+  }
   if (hasVariant && variants.length > 0) {
     menuData.hasVariant = true;
     menuData.variants = variants;
@@ -2342,6 +2350,8 @@ window.closeMenuMultiPopup = () => {
   const popup = document.getElementById('menu-multi-popup');
   if (popup) popup.classList.add('popup-hidden');
   selectedMenuMulti.clear();
+  selectedVariantMenu.clear();
+  menuMultiVariantQty.clear();
   menuMultiMode = 'cart';
 };
 
@@ -2381,6 +2391,11 @@ window.renderMenuMultiSubcatFilters = () => {
   container.innerHTML = html;
 };
 
+// State untuk inline variant selector di form pilih menu (multi-select)
+let openVariantRowId = null;
+let menuMultiVariantQty = new Map(); // key: "${menuId}_${variantIndex}" -> qty
+let selectedVariantMenu = new Set(); // key: "${menuId}_${variantIndex}"
+
 // Render daftar menu multi-select (dikombinasikan filter grup + sub kategori + pencarian)
 // Saat pertama kali dibuka, menuMultiSubcatFilter = '' sehingga semua menu ditampilkan
 window.renderMenuMultiList = () => {
@@ -2419,22 +2434,79 @@ window.renderMenuMultiList = () => {
     const selClass = selectedMenuMulti.has(m.id) ? 'selected' : '';
     const qty = menuMultiQty.get(m.id) || 1;
     const safeId = String(m.id).replace(/'/g, "\\'");
+    const hasVariants = m.hasVariant && m.variants && m.variants.length > 0;
+    let multiName = String(m.name);
+    let multiPrice = m.price;
+    let variantHint = '';
+    let cheapest = null;
+    if (hasVariants) {
+      cheapest = m.variants.reduce((min, v) => v.price < min.price ? v : min, m.variants[0]);
+      multiName = `${m.name} ${cheapest.name}`;
+      multiPrice = cheapest.price;
+      variantHint = '<span style="font-size:0.65rem; background:#ea580c; color:#fff; padding:2px 6px; border-radius:4px; margin-left:6px;">Varian</span>';
+    }
+    const isOpen = openVariantRowId === safeId;
+    const variantList = hasVariants && isOpen ? `
+      <div style="width:95%;margin-left:5%;margin-top:-1px;border-top:none;border-left:1px solid #e5e7eb;border-right:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;border-radius:0 0 8px 8px;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,0.15);overflow:hidden;">
+        ${m.variants.map((v, idx) => {
+          if (v === cheapest) return '';
+          const variantKey = `${String(m.id)}:::${idx}`;
+          const vqty = menuMultiVariantQty.get(variantKey) || 1;
+          const vChecked = selectedVariantMenu.has(variantKey) ? 'checked' : '';
+          return `
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 12px; border-bottom:1px solid #f3f4f6; cursor:pointer;" onclick="event.stopPropagation(); toggleVariantMenu('${variantKey}')">
+              <input type="checkbox" value="${variantKey}" ${vChecked} style="width:18px;height:18px;flex-shrink:0;" />
+              <div style="flex:1;">
+                <div style="font-weight:600; font-size:0.85rem; color:#111827;">${m.name} ${v.name}</div>
+                <div style="font-size:0.75rem; color:#6b7280;">Harga: ${rupiah(v.price)}</div>
+              </div>
+              ${vChecked ? `
+                <div style="display:flex;align-items:center;gap:4px;">
+                  <button type="button" onclick="event.stopPropagation(); variantQtyMinus('${safeId}', ${idx})" style="width:24px;height:24px;border:1px solid #d1d5db;border-radius:4px;background:#fff;cursor:pointer;font-size:0.85rem;font-weight:600;color:#374151;display:flex;align-items:center;justify-content:center;">−</button>
+                  <span style="min-width:20px;text-align:center;font-size:0.85rem;font-weight:600;color:#111827;">${vqty}</span>
+                  <button type="button" onclick="event.stopPropagation(); variantQtyPlus('${safeId}', ${idx})" style="width:24px;height:24px;border:1px solid #d1d5db;border-radius:4px;background:#fff;cursor:pointer;font-size:0.85rem;font-weight:600;color:#374151;display:flex;align-items:center;justify-content:center;">+</button>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    ` : '';
+    const variantBtn = hasVariants ? `
+      <button type="button" onclick="event.stopPropagation(); toggleInlineVariant('${safeId}', this)" 
+              style="width:28px;min-height:28px;max-height:28px;border:1px solid #d1d5db;border-radius:${isOpen ? '6px 6px 0 0' : '6px'};background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:0.9rem;color:#374151;flex:0 0 auto;align-self:flex-start;box-sizing:border-box;border-bottom:${isOpen ? 'none' : '1px solid #d1d5db'};">${isOpen ? '▲' : '▼'}</button>
+    ` : '';
     const qtyControls = checked ? `
       <div style="display:flex;align-items:center;gap:4px;">
         <button type="button" onclick="qtyMinus('${safeId}')" style="width:24px;height:24px;border:1px solid #d1d5db;border-radius:4px;background:#fff;cursor:pointer;font-size:0.85rem;font-weight:600;color:#374151;display:flex;align-items:center;justify-content:center;">−</button>
         <span style="min-width:20px;text-align:center;font-size:0.85rem;font-weight:600;color:#111827;">${qty}</span>
         <button type="button" onclick="qtyPlus('${safeId}')" style="width:24px;height:24px;border:1px solid #d1d5db;border-radius:4px;background:#fff;cursor:pointer;font-size:0.85rem;font-weight:600;color:#374151;display:flex;align-items:center;justify-content:center;">+</button>
+        ${variantBtn}
       </div>
-    ` : '';
+    ` : (hasVariants ? `
+      <div style="display:flex;align-items:center;gap:4px;">
+        ${variantBtn}
+      </div>
+    ` : '');
+    const hasOutline = hasVariants && isOpen;
+    const outlineWrap = hasOutline ? `
+      <div style="width:100%;display:flex;flex-direction:column;gap:0;border:2px solid #9ca3af;border-radius:8px;overflow:hidden;">
+    ` : `
+      <div style="display:flex;flex-direction:column;gap:0;">
+    `;
+    const outlineWrapClose = hasOutline ? `</div>` : '';
     return `
-      <label class="multi-menu-item ${selClass}" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #f3f4f6;cursor:pointer;">
-        <input type="checkbox" value="${safeId}" onchange="toggleMenuMulti('${safeId}')" ${checked} style="width:18px;height:18px;" />
-        <div style="flex:1;">
-          <div class="menu-name" style="margin-bottom:2px;">${String(m.name)}</div>
-          <div style="font-size:0.8rem;color:#6b7280;">${String(subcat)} • ${rupiah(m.price)}</div>
-        </div>
-        ${qtyControls}
-      </label>
+      ${outlineWrap}
+        <label class="multi-menu-item ${selClass}" style="display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border-bottom:${isOpen ? 'none' : '1px solid #f3f4f6'};cursor:pointer;">
+          <input type="checkbox" value="${safeId}" onchange="toggleMenuMulti('${safeId}')" ${checked} style="width:18px;height:18px;flex-shrink:0;" />
+          <div style="flex:1;min-width:0;">
+            <div class="menu-name" style="margin-bottom:2px;">${multiName}${variantHint}</div>
+            <div style="font-size:0.8rem;color:#6b7280;">${String(subcat)} • ${rupiah(multiPrice)}</div>
+          </div>
+          ${qtyControls}
+        </label>
+        ${variantList}
+      ${outlineWrapClose}
     `;
   }).join('');
 };
@@ -2495,28 +2567,100 @@ window.toggleSelectAllMulti = () => {
 };
 
 // Tambahkan semua menu yang dipilih ke keranjang (mode cart) atau ke daftar diskon (mode diskon)
-window.addMultiToCart = () => {
-  if (selectedMenuMulti.size === 0) return alert("Pilih minimal 1 menu!");
+// Toggle inline variant selector di form pilih menu (multi-select)
+window.toggleInlineVariant = (safeId, btn) => {
+  if (openVariantRowId === safeId) {
+    openVariantRowId = null;
+  } else {
+    openVariantRowId = safeId;
+    const variantKey = `${safeId}_0`;
+    if (!menuMultiVariantQty.has(variantKey)) menuMultiVariantQty.set(variantKey, 1);
+  }
+  renderMenuMultiList();
+};
 
-  if (menuMultiMode === 'diskon') {
+// Kurangi qty variant di inline dropdown
+window.variantQtyMinus = (safeId, idx) => {
+  const variantKey = `${String(safeId)}:::${idx}`;
+  const q = menuMultiVariantQty.get(variantKey) || 1;
+  if (q > 1) menuMultiVariantQty.set(variantKey, q - 1);
+  renderMenuMultiList();
+};
+
+// Tambah qty variant di inline dropdown
+window.variantQtyPlus = (safeId, idx) => {
+  const variantKey = `${String(safeId)}:::${idx}`;
+  const q = menuMultiVariantQty.get(variantKey) || 1;
+  menuMultiVariantQty.set(variantKey, q + 1);
+  renderMenuMultiList();
+};
+
+// Toggle pilihan variant di inline dropdown (multi-select variant)
+window.toggleVariantMenu = (variantKey) => {
+  if (selectedVariantMenu.has(variantKey)) {
+    selectedVariantMenu.delete(variantKey);
+    menuMultiVariantQty.delete(variantKey);
+  } else {
+    selectedVariantMenu.add(variantKey);
+    if (!menuMultiVariantQty.has(variantKey)) menuMultiVariantQty.set(variantKey, 1);
+  }
+  renderMenuMultiList();
+};
+
+// Pilih varian dari inline dropdown di form pilih menu dan tambahkan ke keranjang
+window.selectVariantInline = (safeId, variantIndex) => {
+  const menu = menus.find(m => m.id === safeId);
+  if (!menu || !menu.variants || !menu.variants[variantIndex]) return;
+  const variant = menu.variants[variantIndex];
+  const variantKey = `${safeId}_${variantIndex}`;
+  const qty = menuMultiVariantQty.get(variantKey) || 1;
+  for (let i = 0; i < qty; i++) addVariantToCart(safeId, variant, variantIndex);
+  openVariantRowId = null;
+  renderMenuMultiList();
+};
+
+window.addMultiToCart = () => {
+  try {
+    if (selectedMenuMulti.size === 0 && selectedVariantMenu.size === 0) return alert("Pilih minimal 1 menu!");
+
+    if (menuMultiMode === 'diskon') {
+      selectedMenuMulti.forEach(id => {
+        const menu = menus.find(m => m.id === id);
+        if (menu && !discountItems.find(d => d.id === id)) {
+          discountItems.push({ ...menu, qty: menuMultiQty.get(id) || 1 });
+        }
+      });
+      closeMenuMultiPopup();
+      renderDiskonBar();
+      renderDiskonItems();
+      menuMultiMode = 'cart';
+      return;
+    }
+
     selectedMenuMulti.forEach(id => {
       const menu = menus.find(m => m.id === id);
-      if (menu && !discountItems.find(d => d.id === id)) {
-        discountItems.push({ ...menu, qty: menuMultiQty.get(id) || 1 });
-      }
+      const qty = menuMultiQty.get(id) || 1;
+      const useVariant = menu && menu.hasVariant && menu.variants && menu.variants.length > 0;
+      const addFn = useVariant ? addCheapestVariantToCart : addToCart;
+      for (let i = 0; i < qty; i++) addFn(id);
     });
-    closeMenuMultiPopup();
-    renderDiskonBar();
-    renderDiskonItems();
-    menuMultiMode = 'cart';
-    return;
-  }
 
-  selectedMenuMulti.forEach(id => {
-    const qty = menuMultiQty.get(id) || 1;
-    for (let i = 0; i < qty; i++) addToCart(id);
-  });
-  closeMenuMultiPopup();
+    // Tambahkan varian terpilih dari inline dropdown
+    selectedVariantMenu.forEach(variantKey => {
+      const parts = variantKey.split(':::');
+      const menuId = parts[0];
+      const idx = parseInt(parts[1], 10);
+      const menu = menus.find(m => String(m.id) === String(menuId));
+      if (!menu || !menu.variants || !menu.variants[idx]) return;
+      const variant = menu.variants[idx];
+      const qty = menuMultiVariantQty.get(variantKey) || 1;
+      for (let i = 0; i < qty; i++) addVariantToCart(menuId, variant, idx);
+    });
+
+    closeMenuMultiPopup();
+  } catch (e) {
+    alert("Error tambah ke keranjang: " + e.message);
+  }
 };
 
 // ================= DISKON BAR (tombol mata 👁 di samping Diskon +) =================
@@ -2907,7 +3051,7 @@ function loadVariantsIntoEditForm(variants) {
 
 // Toggle variant dropdown
 window.toggleVariantDropdown = function(menuId, button) {
-  // Close all other dropdowns first
+  // Tutup semua dropdown lain terlebih dahulu
   document.querySelectorAll('.variant-dropdown-menu').forEach(menu => {
     if (menu.id !== `variant-dropdown-${menuId}`) {
       menu.style.display = 'none';
@@ -2915,7 +3059,7 @@ window.toggleVariantDropdown = function(menuId, button) {
   });
   document.querySelectorAll('.variant-dropdown-toggle').forEach(btn => {
     if (btn !== button) {
-      btn.textContent = '▼';
+      btn.textContent = '▼ Varian';
     }
   });
 
@@ -2923,7 +3067,7 @@ window.toggleVariantDropdown = function(menuId, button) {
   if (menu) {
     const isOpen = menu.style.display !== 'none';
     menu.style.display = isOpen ? 'none' : 'block';
-    button.textContent = isOpen ? '▼' : '▲';
+    button.textContent = isOpen ? '▼ Varian' : '▲ Varian';
   }
 };
 
@@ -2936,7 +3080,8 @@ window.addCheapestVariantToCart = function(menuId) {
 
   // Find cheapest variant
   const cheapestVariant = menu.variants.reduce((min, v) => v.price < min.price ? v : min, menu.variants[0]);
-  addVariantToCart(menuId, cheapestVariant, 0);
+  const cheapestIndex = menu.variants.indexOf(cheapestVariant);
+  addVariantToCart(menuId, cheapestVariant, cheapestIndex);
 };
 
 // Select specific variant from dropdown and add to cart
@@ -2951,11 +3096,13 @@ window.selectVariantForCart = function(menuId, variantIndex) {
   const dropdown = document.getElementById(`variant-dropdown-${menuId}`);
   if (dropdown) dropdown.style.display = 'none';
   const toggle = dropdown?.previousElementSibling;
-  if (toggle) toggle.textContent = '▼';
+  if (toggle) toggle.textContent = '▼ Varian';
 };
 
 // Add variant to cart
 function addVariantToCart(menuId, variant, variantIndex) {
+  const menu = menus.find(m => String(m.id) === String(menuId));
+  if (!menu) return;
   let price = variant.price;
   let priceNote = '';
   
@@ -2998,14 +3145,14 @@ function addVariantToCart(menuId, variant, variantIndex) {
   });
   // Close variant dropdowns
   document.querySelectorAll('.variant-dropdown-menu').forEach(m => m.style.display = 'none');
-  document.querySelectorAll('.variant-dropdown-toggle').forEach(b => b.textContent = '▼');
+  document.querySelectorAll('.variant-dropdown-toggle').forEach(b => b.textContent = '▼ Varian');
 }
 
 // Close variant dropdowns when clicking outside
 document.addEventListener('click', (e) => {
   if (!e.target.closest('.variant-dropdown-wrapper')) {
     document.querySelectorAll('.variant-dropdown-menu').forEach(m => m.style.display = 'none');
-    document.querySelectorAll('.variant-dropdown-toggle').forEach(b => b.textContent = '▼');
+    document.querySelectorAll('.variant-dropdown-toggle').forEach(b => b.textContent = '▼ Varian');
   }
 });
 

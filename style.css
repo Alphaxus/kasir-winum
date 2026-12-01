@@ -576,16 +576,40 @@ button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; tr
   max-width: 400px;
   box-shadow: 0 4px 20px rgba(0,0,0,0.25);
   box-sizing: border-box;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.popup-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+@media (max-width: 767px) {
+  .popup-overlay {
+    align-items: center !important;
+    padding-top: 0 !important;
+    padding-bottom: 10px;
+  }
+  .popup-box {
+    max-height: 95vh;
+    width: 92%;
+    max-width: none;
+  }
 }
 
 .popup-hidden {
   display: none !important;
 }
+
 .popup-title {
   font-weight: 600;
   margin-bottom: 12px;
   text-align: center;
 }
+
 .popup-box input {
   width: 100%;
   padding: 10px;
@@ -599,6 +623,7 @@ button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; tr
   display: flex;
   gap: 8px;
   justify-content: flex-end;
+  flex-shrink: 0;
 }
 .popup-actions button {
   flex: 1;
@@ -705,4 +730,17 @@ nav span { font-size: 1.2rem; }
   background: #f0fdf4;
   border: 1px solid #16a34a;
   border-radius: 8px;
+}
+
+/* Variant dropdown di kasir: floating overlay (seperti semula) */
+.variant-dropdown-wrapper {
+  position: relative !important;
+  display: inline-block !important;
+}
+.variant-dropdown-menu {
+  position: absolute !important;
+  bottom: 100% !important;
+  right: 0 !important;
+  margin-bottom: 4px !important;
+  z-index: 100 !important;
 }

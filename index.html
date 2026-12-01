@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#ea580c" />
     <title>Kasir Winum</title>
     <link rel="manifest" href="manifest.json" />
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=202612011416">
 </head>
 
 <body>
@@ -389,8 +389,9 @@
 
         <!-- Floating Edit Kategori Popup -->
         <div id="kategori-edit-popup" class="popup-overlay popup-hidden" onclick="closeKategoriEditPopup()">
-            <div class="popup-box" onclick="event.stopPropagation()">
-                <div class="popup-title">Edit Kategori</div>
+        <div class="popup-box" onclick="event.stopPropagation()">
+            <div class="popup-title">Edit Kategori</div>
+            <div class="popup-body">
                 <input type="hidden" id="kategori-edit-doc-id" />
                 <div style="margin-bottom:10px;">
                     <div style="font-size:0.75rem;color:#6b7280;margin-bottom:4px;">Nama Kategori</div>
@@ -403,17 +404,19 @@
                         <option value="Minuman">Minuman</option>
                     </select>
                 </div>
-                <div class="popup-actions">
-                    <button onclick="closeKategoriEditPopup()">Batal</button>
-                    <button class="btn-simpan" onclick="simpanEditKategori()">Simpan</button>
-                </div>
             </div>
+            <div class="popup-actions">
+                <button onclick="closeKategoriEditPopup()">Batal</button>
+                <button class="btn-simpan" onclick="simpanEditKategori()">Simpan</button>
+            </div>
+        </div>
         </div>
 
 <!-- Floating Edit Menu Popup -->
     <div id="menu-edit-popup" class="popup-overlay popup-hidden" onclick="closeMenuEditPopup()">
-            <div class="popup-box" onclick="event.stopPropagation()">
-                <div class="popup-title">Edit Menu</div>
+        <div class="popup-box" onclick="event.stopPropagation()">
+            <div class="popup-title">Edit Menu</div>
+            <div class="popup-body">
                 <input type="hidden" id="menu-edit-id" />
                 <div style="margin-bottom:10px;">
                     <div style="font-size:0.75rem;color:#6b7280;margin-bottom:4px;">Nama Menu</div>
@@ -474,11 +477,10 @@
                         <button type="button" onclick="hapusSemuaDiskonEdit()" style="flex:1; padding:8px; background:#fee2e2; color:#dc2626; border:none; border-radius:6px; font-size:0.85rem; cursor:pointer;">Hapus Semua</button>
                     </div>
                 </div>
-
-                <div class="popup-actions">
-                    <button onclick="closeMenuEditPopup()">Batal</button>
-                    <button class="btn-simpan" onclick="simpanEditMenu()">Simpan</button>
-                </div>
+            </div>
+            <div class="popup-actions" style="margin-top:12px;">
+                <button onclick="closeMenuEditPopup()">Batal</button>
+                <button class="btn-simpan" onclick="simpanEditMenu()">Simpan</button>
             </div>
         </div>
     </div>
@@ -496,26 +498,30 @@
 <div id="edit-price-popup" class="popup-overlay" style="display:none;" onclick="closeEditPrice()">
             <div class="popup-box" onclick="event.stopPropagation()">
             <div class="popup-title">Edit Harga</div>
+            <div class="popup-body">
             <div id="edit-price-langganan-label" style="font-size:0.8rem; color:#6b7280; margin-bottom:8px;"></div>
             <div class="price-row">
               <input type="text" inputmode="decimal" id="edit-price-input" placeholder="Masukkan harga baru (contoh: 12 = 12.000)" autofocus onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
 <button type="button" onclick="kaliSeribu(document.getElementById('edit-price-input'))">×1000</button>
 </div>
+            </div>
             <div class="popup-actions">
                 <button onclick="closeEditPrice()">Batal</button>
                 <button class="btn-simpan" onclick="simpanEditHarga()">Simpan</button>
             </div>
         </div>
     </div>
-    <div id="popup-backdrop" class="popup-backdrop" style="display:none;" onclick="closeEditPrice()"></div>
+
+<div id="popup-backdrop" class="popup-backdrop" style="display:none;" onclick="closeEditPrice()"></div>
 
     <!-- Multi-select Menu Popup: buka langsung ke daftar semua menu, filter sub kategori tersedia -->
     <div id="menu-multi-popup" class="popup-overlay popup-hidden" onclick="closeMenuMultiPopup()">
         <div class="popup-box" onclick="event.stopPropagation()">
-            <div class="popup-title">Pilih Menu</div>
+    <div class="popup-title">Pilih Menu</div>
+    <div class="popup-body" style="display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;">
 
-            <!-- Filter utama Makanan / Minuman -->
-            <div id="menu-multi-step-main" style="margin-bottom:10px;">
+    <!-- Filter utama Makanan / Minuman -->
+            <div id="menu-multi-step-main" style="margin-bottom:10px;flex-shrink:0;">
                 <div style="font-size:0.75rem;color:#6b7280;margin-bottom:8px;">Jenis Utama</div>
                 <div style="display:flex;gap:8px;">
                     <button type="button" class="main-filter-btn active" onclick="setMenuMultiGroup('Makanan', this)">🍔 Makanan</button>
@@ -524,7 +530,7 @@
             </div>
 
             <!-- Filter sub kategori (jenis dari input admin), "Semua" = tampilkan semua -->
-            <div id="menu-multi-step-subcat" style="margin-bottom:10px;">
+            <div id="menu-multi-step-subcat" style="margin-bottom:10px;flex-shrink:0;">
                 <div style="font-size:0.75rem;color:#6b7280;margin-bottom:6px;">Filter Jenis Kategori</div>
                 <div id="menu-multi-subcat-filters" style="display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding-bottom:6px;"></div>
                 <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:0.85rem;cursor:pointer;">
@@ -533,16 +539,19 @@
                 </label>
             </div>
 
-            <!-- Daftar item multi-pilihan -->
-            <div id="menu-multi-step-items">
-                <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-                    <input type="text" id="menu-multi-search" placeholder="Cari nama menu..." oninput="renderMenuMultiList()"
-                        style="flex:1;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;" />
-                </div>
-                <div id="menu-multi-items" style="max-height:340px;overflow-y:auto;border:1px solid #e5e7eb;border-radius:8px;"></div>
-                <div id="menu-multi-count" style="font-size:0.75rem;color:#6b7280;margin-top:6px;"></div>
+            <!-- Search bar (tetap di atas, tidak scroll) -->
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-shrink:0;">
+                <input type="text" id="menu-multi-search" placeholder="Cari nama menu..." oninput="renderMenuMultiList()"
+                    style="flex:1;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;" />
             </div>
 
+            <!-- Daftar item multi-pilihan (area scroll) -->
+            <div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;">
+                <div id="menu-multi-items" style="border:1px solid #e5e7eb;border-radius:8px;min-height:0;"></div>
+            </div>
+
+            <div id="menu-multi-count" style="font-size:0.75rem;color:#6b7280;margin-top:6px;flex-shrink:0;"></div>
+            </div>
             <div class="popup-actions" style="margin-top:12px;">
                 <button onclick="closeMenuMultiPopup()">Batal</button>
                 <button class="btn-simpan" id="menu-multi-add-btn" onclick="addMultiToCart()">Tambah Diskon</button>
@@ -553,23 +562,27 @@
     <!-- Variant Selector Popup -->
     <div id="variant-selector-popup" class="popup-overlay popup-hidden" onclick="closeVariantSelector()">
         <div class="popup-box" onclick="event.stopPropagation()">
-            <div class="popup-title">Pilih Varian</div>
-            <div id="variant-selector-menu-name" style="font-weight:600; color:#374151; margin-bottom:12px; font-size:1rem;"></div>
-            <div id="variant-selector-list" style="max-height:300px; overflow-y:auto;"></div>
-            <div class="popup-actions" style="margin-top:12px;">
-                <button onclick="closeVariantSelector()">Batal</button>
-            </div>
+        <div class="popup-title">Pilih Varian</div>
+        <div class="popup-body">
+        <div id="variant-selector-menu-name" style="font-weight:600; color:#374151; margin-bottom:12px; font-size:1rem;"></div>
+        <div id="variant-selector-list" style="max-height:300px; overflow-y:auto;"></div>
+        </div>
+        <div class="popup-actions" style="margin-top:12px;">
+            <button onclick="closeVariantSelector()">Batal</button>
+        </div>
         </div>
     </div>
 
     <!-- Modal Detail Diskon Keranjang -->
     <div id="cart-discount-modal" class="popup-overlay" style="display:none;" onclick="closeCartDiscountDetail()">
         <div class="popup-box" onclick="event.stopPropagation()">
-            <div class="popup-title">Detail Diskon</div>
-            <div id="cart-discount-detail-body"></div>
+        <div class="popup-title">Detail Diskon</div>
+        <div class="popup-body">
+        <div id="cart-discount-detail-body"></div>
         </div>
     </div>
-    <script type="module" src="script.js"></script>
+    </div>
+    <script type="module" src="script.js?v=202612011628"></script>
     <script>
         // if ("serviceWorker" in navigator) {
         //     window.addEventListener("load", () => {
