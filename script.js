@@ -626,45 +626,42 @@ function renderMenus() {
   });
 
   const renderGroup = (mainCat, subcats) => {
-    let html = `<div style="margin-bottom:16px;">
+    let html = `
       <div style="font-size:1rem; font-weight:700; color:#111827; margin-bottom:8px; padding-bottom:4px; border-bottom:2px solid #f3f4f6;">${mainCat}</div>`;
     Object.entries(subcats).forEach(([subCat, items]) => {
       let no = 1;
       html += `
-        <div style="margin:12px 0 6px 0; padding:8px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:8px; overflow-x:auto;">
-          <div style="font-weight:700; color:#92400e; font-size:0.9rem; margin-bottom:6px;">${subCat}</div>
-          <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
-            <thead>
-              <tr style="text-align:left;">
-                <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; width:40px;">No</th>
-                <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7;">Nama Menu</th>
-                <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; text-align:right;">Harga</th>
-                <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; width:120px; text-align:center;">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${items.map(m => {
-                const dp = getDisplayPrice(m);
-                return `
-                  <tr style="border-bottom:1px solid #e5e7eb;">
-                    <td style="padding:6px 8px; color:#6b7280;">${no++}</td>
-                    <td style="padding:6px 8px; font-weight:600;">${m.name}</td>
-                    <td style="padding:6px 8px; text-align:right;">${rupiah(dp.price)}${dp.note}</td>
-                    <td style="padding:6px 8px; text-align:center;">
-                      <div style="display:flex; flex-direction:column; gap:2px; align-items:center;">
-                        <button onclick="editMenu('${m.id}')" style="padding:4px 8px; background:#f59e0b; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; width:70px;">Edit</button>
-                        <button onclick="hapusMenu('${m.id}')" style="padding:4px 8px; background:#dc2626; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; width:70px;">Hapus</button>
-                      </div>
-                    </td>
-                  </tr>
-                `;
-              }).join('')}
-            </tbody>
-          </table>
-        </div>
+        <div style="font-weight:700; color:#92400e; font-size:0.9rem; margin-bottom:6px;">${subCat}</div>
+        <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+          <thead>
+            <tr style="text-align:left;">
+              <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7;">No</th>
+              <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7;">Nama Menu</th>
+              <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; text-align:right;">Harga</th>
+              <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; text-align:center;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items.map(m => {
+              const dp = getDisplayPrice(m);
+              return `
+                <tr style="border-bottom:1px solid #e5e7eb;">
+                  <td style="padding:6px 8px; color:#6b7280;">${no++}</td>
+                  <td style="padding:6px 8px; font-weight:600;">${m.name}</td>
+                  <td style="padding:6px 8px; text-align:right;">${rupiah(dp.price)}${dp.note}</td>
+                  <td style="padding:6px 8px; text-align:center;">
+                    <div style="display:flex; flex-direction:column; gap:2px; align-items:center;">
+                      <button onclick="editMenu('${m.id}')" style="padding:4px 8px; background:#f59e0b; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; width:70px;">Edit</button>
+                      <button onclick="hapusMenu('${m.id}')" style="padding:4px 8px; background:#dc2626; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; width:70px;">Hapus</button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
       `;
     });
-    html += `</div>`;
     return html;
   };
 
@@ -755,45 +752,42 @@ window.filterManageMenu = (cat) => {
 
 // Render grup menu untuk filter (dideklarasi di awal untuk menghindari temporal dead zone)
 const renderGroupNoActive = (mainCat, subcats) => {
-  let html = `<div style="margin-bottom:16px;">
+  let html = `
     <div style="font-size:1rem; font-weight:700; color:#111827; margin-bottom:8px; padding-bottom:4px; border-bottom:2px solid #f3f4f6;">${mainCat}</div>`;
   Object.entries(subcats).forEach(([subCat, items]) => {
     let no = 1;
     html += `
-      <div style="margin:12px 0 6px 0; padding:8px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:8px; overflow-x:auto;">
-        <div style="font-weight:700; color:#92400e; font-size:0.9rem; margin-bottom:6px;">${subCat}</div>
-        <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
-          <thead>
-            <tr style="text-align:left;">
-              <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; width:40px;">No</th>
-              <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7;">Nama Menu</th>
-              <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; text-align:right;">Harga</th>
-              <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; width:120px; text-align:center;">Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${items.map(m => {
-              const dp = getDisplayPrice(m);
-              return `
-                <tr style="border-bottom:1px solid #e5e7eb;">
-                  <td style="padding:6px 8px; color:#6b7280;">${no++}</td>
-                  <td style="padding:6px 8px; font-weight:600;">${m.name}</td>
-                  <td style="padding:6px 8px; text-align:right;">${rupiah(dp.price)}${dp.note}</td>
-                    <td style="padding:6px 8px; text-align:center;">
-                      <div style="display:flex; flex-direction:column; gap:2px; align-items:center;">
-                        <button onclick="editMenu('${m.id}')" style="padding:4px 8px; background:#f59e0b; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; width:70px;">Edit</button>
-                        <button onclick="hapusMenu('${m.id}')" style="padding:4px 8px; background:#dc2626; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; width:70px;">Hapus</button>
-                      </div>
-                    </td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
-      </div>
+      <div style="font-weight:700; color:#92400e; font-size:0.9rem; margin-bottom:6px;">${subCat}</div>
+      <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+        <thead>
+          <tr style="text-align:left;">
+            <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7;">No</th>
+            <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7;">Nama Menu</th>
+            <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; text-align:right;">Harga</th>
+            <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; text-align:center;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${items.map(m => {
+            const dp = getDisplayPrice(m);
+            return `
+              <tr style="border-bottom:1px solid #e5e7eb;">
+                <td style="padding:6px 8px; color:#6b7280;">${no++}</td>
+                <td style="padding:6px 8px; font-weight:600;">${m.name}</td>
+                <td style="padding:6px 8px; text-align:right;">${rupiah(dp.price)}${dp.note}</td>
+                <td style="padding:6px 8px; text-align:center;">
+                  <div style="display:flex; flex-direction:column; gap:2px; align-items:center;">
+                    <button onclick="editMenu('${m.id}')" style="padding:4px 8px; background:#f59e0b; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; width:70px;">Edit</button>
+                    <button onclick="hapusMenu('${m.id}')" style="padding:4px 8px; background:#dc2626; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; width:70px;">Hapus</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
     `;
   });
-  html += `</div>`;
   return html;
 };
 
@@ -824,46 +818,43 @@ window.filterManageSubcat = (mainCat, subCat) => {
   });
 
   const renderSingleSubcat = (mainCat, subcats, targetSubcat) => {
-    let html = `<div style="margin-bottom:16px;">
+    let html = `
       <div style="font-size:1rem; font-weight:700; color:#111827; margin-bottom:8px; padding-bottom:4px; border-bottom:2px solid #f3f4f6;">${mainCat}</div>`;
     Object.entries(subcats).forEach(([sc, items]) => {
       if (targetSubcat !== 'all' && sc !== targetSubcat) return;
       let no = 1;
       html += `
-        <div style="margin:12px 0 6px 0; padding:8px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:8px; overflow-x:auto;">
-          <div style="font-weight:700; color:#92400e; font-size:0.9rem; margin-bottom:6px;">${sc}</div>
-          <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
-            <thead>
-              <tr style="text-align:left;">
-                <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; width:40px;">No</th>
-                <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7;">Nama Menu</th>
-                <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; text-align:right;">Harga</th>
-                <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; width:120px; text-align:center;">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${items.map(m => {
-                const dp = getDisplayPrice(m);
-                return `
-                  <tr style="border-bottom:1px solid #e5e7eb;">
-                    <td style="padding:6px 8px; color:#6b7280;">${no++}</td>
-                    <td style="padding:6px 8px; font-weight:600;">${m.name}</td>
-                    <td style="padding:6px 8px; text-align:right;">${rupiah(dp.price)}${dp.note}</td>
-                    <td style="padding:6px 8px; text-align:center;">
-                      <div style="display:flex; flex-direction:column; gap:2px; align-items:center;">
-                        <button onclick="editMenu('${m.id}')" style="padding:4px 8px; background:#f59e0b; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; width:70px;">Edit</button>
-                        <button onclick="hapusMenu('${m.id}')" style="padding:4px 8px; background:#dc2626; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; width:70px;">Hapus</button>
-                      </div>
-                    </td>
-                  </tr>
-                `;
-              }).join('')}
-            </tbody>
-          </table>
-        </div>
+        <div style="font-weight:700; color:#92400e; font-size:0.9rem; margin-bottom:6px;">${sc}</div>
+        <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+          <thead>
+            <tr style="text-align:left;">
+              <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7;">No</th>
+              <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7;">Nama Menu</th>
+              <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; text-align:right;">Harga</th>
+              <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; text-align:center;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items.map(m => {
+              const dp = getDisplayPrice(m);
+              return `
+                <tr style="border-bottom:1px solid #e5e7eb;">
+                  <td style="padding:6px 8px; color:#6b7280;">${no++}</td>
+                  <td style="padding:6px 8px; font-weight:600;">${m.name}</td>
+                  <td style="padding:6px 8px; text-align:right;">${rupiah(dp.price)}${dp.note}</td>
+                  <td style="padding:6px 8px; text-align:center;">
+                    <div style="display:flex; flex-direction:column; gap:2px; align-items:center;">
+                      <button onclick="editMenu('${m.id}')" style="padding:4px 8px; background:#f59e0b; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; width:70px;">Edit</button>
+                      <button onclick="hapusMenu('${m.id}')" style="padding:4px 8px; background:#dc2626; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; width:70px;">Hapus</button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
       `;
     });
-    html += `</div>`;
     return html;
   };
 

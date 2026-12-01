@@ -255,52 +255,8 @@
 
         <!-- TAB 3: KELOLA MENU -->
         <div id="tab-menu" class="tab-content">
-            <div class="card">
-                <h3>Tambah Menu Baru</h3>
-                <input type="text" id="new-menu-name" placeholder="Nama Makanan / Minuman" />
-                <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px;">
-                    <select id="new-menu-category" style="flex:1;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;"></select>
-                </div>
-                <div class="price-row">
-                  <input type="text" inputmode="decimal" id="new-menu-price" placeholder="Harga Default (contoh: 12 = 12.000)" onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
-<button type="button" onclick="kaliSeribu(document.getElementById('new-menu-price'))">×1000</button>
-</div>
-
-                <!-- Bar Diskon: tombol Diskon + dan tombol mata (👁) di sebelah kanan -->
-                <div class="diskon-bar" style="display:flex; align-items:center; gap:8px; margin:12px 0; padding:10px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:10px;">
-                    <button type="button" id="btn-diskon-add" onclick="openMenuMultiPopup('Makanan', 'diskon')" style="flex:1; padding:10px 14px; background:#ea580c; color:#fff; border:none; border-radius:8px; font-weight:700; font-size:0.95rem; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
-                        Diskon <span style="font-size:1.15rem;">+</span>
-                    </button>
-                    <button type="button" id="btn-diskon-eye" onclick="toggleDiskonView('main')" style="width:44px; height:44px; background:#d97706; color:#fff; border:none; border-radius:8px; font-size:1.4rem; display:flex; align-items:center; justify-content:center; cursor:pointer; display:none;" title="Lihat item diskon">
-                        👁️
-                    </button>
-                    <span id="diskon-count" style="font-size:0.8rem; color:#92400e; font-weight:600; margin-left:auto;">0 item</span>
-                </div>
-
-                <!-- Nominal Diskon per Item (muncul hanya setelah ada item target diskon) -->
-                <div id="diskon-amount-wrapper" style="display:none; margin-top:8px;">
-                    <div style="font-size:0.75rem; color:#6b7280; margin-bottom:4px;">Nominal Diskon per Item</div>
-                    <div class="price-row">
-                        <input type="text" inputmode="decimal" id="diskon-amount" placeholder="Contoh: 2 = 2.000" onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
-                        <button type="button" onclick="kaliSeribu(document.getElementById('diskon-amount'))">×1000</button>
-                    </div>
-                </div>
-
-                <div id="diskon-panel" style="display:none; margin-top:8px; padding:10px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:10px; max-height:260px; overflow-y:auto;">
-                    <div style="font-size:0.75rem; color:#6b7280; margin-bottom:6px; font-weight:600;">Item Diskon (target yang akan dikurangi harganya)</div>
-                    <div id="diskon-items-list"></div>
-                    <div style="margin-top:10px; display:flex; gap:8px;">
-                        <button type="button" onclick="hapusSemuaDiskon()" style="flex:1; padding:8px; background:#fee2e2; color:#dc2626; border:none; border-radius:6px; font-size:0.85rem; cursor:pointer;">Hapus Semua</button>
-                    </div>
-                </div>
-
-                <button class="btn-primary" onclick="tambahMenu()">+ Tambah Menu</button>
-            </div>
-
-            <div class="card">
-                <h3>Daftar Menu Tersimpan</h3>
-                <div id="menu-list-manage"></div>
-            </div>
+            <h3>Daftar Menu Tersimpan</h3>
+            <div id="menu-list-manage"></div>
         </div>
 
         <!-- TAB 4: PELANGGAN -->

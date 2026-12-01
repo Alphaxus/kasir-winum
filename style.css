@@ -197,7 +197,6 @@ button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; tr
   width: 100%;
   border-collapse: collapse;
   box-sizing: border-box;
-  table-layout: fixed;
   margin-bottom: 4px;
 }
 #manage-menu-list th,
@@ -205,7 +204,7 @@ button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; tr
   box-sizing: border-box;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
   padding: 6px 8px;
 }
 #manage-menu-list td:nth-child(2) {
@@ -220,10 +219,10 @@ button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; tr
   position: sticky;
   top: 0;
   z-index: 5;
+  white-space: normal;
 }
 #manage-menu-list tbody tr {
   border-bottom: 1px solid #e5e7eb;
-  background: #fff;
   position: relative;
   z-index: 1;
 }
