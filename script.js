@@ -361,14 +361,32 @@ window.generateNewCustomerId = async () => {
 window.tambahMenu = async () => {
   const name = document.getElementById('new-menu-name').value.trim();
   const category = document.getElementById('new-menu-category').value;
-  const price = window.parseRupiahInput(document.getElementById('new-menu-price').value);
-  if (!name || price <= 0) return alert("Isi nama menu dan harga dengan benar!");
+  const hasVariant = document.getElementById('new-menu-has-variant')?.checked;
+  
+  let price = 0;
+  let variants = [];
+  
+  if (hasVariant) {
+    variants = getVariantsFromForm('main');
+    if (variants.length === 0) return alert("Tambah minimal 1 varian dengan nama dan harga!");
+    // Use first variant price as default price for backward compatibility
+    price = variants[0].price;
+  } else {
+    price = window.parseRupiahInput(document.getElementById('new-menu-price').value);
+    if (!name || price <= 0) return alert("Isi nama menu dan harga dengan benar!");
+  }
 
   const catData = menuCategories.find(c => c.name === category);
   const grup = catData ? catData.group : (customCategories.get(category) || 'Makanan');
   const categories = category ? [grup, category] : ['Makanan'];
 
-  const docRef = await addDoc(collection(db, "menus"), { name, category: categories, price });
+  const menuData = { name, category: categories, price };
+  if (hasVariant && variants.length > 0) {
+    menuData.hasVariant = true;
+    menuData.variants = variants;
+  }
+
+  const docRef = await addDoc(collection(db, "menus"), menuData);
   const newMenuId = docRef.id;
 
   // Simpan aturan diskon jika ada item target dan nominal diskon
@@ -385,6 +403,7 @@ window.tambahMenu = async () => {
 
   document.getElementById('new-menu-name').value = "";
   document.getElementById('new-menu-price').value = "";
+  clearVariantFields('main');
   const diskonAmountInput = document.getElementById('diskon-amount');
   if (diskonAmountInput) diskonAmountInput.value = "";
   discountItems = [];
@@ -532,7 +551,7 @@ function hitungUlangHargaCart(customerId) {
 }
 
 // Dapatkan harga tampilan sesuai pelanggan yang dipilih
-const getDisplayPrice = (m) => {
+window.getDisplayPrice = (m) => {
   if (selectedCustomerId) {
     const cp = customerPrices.find(p => p.customerId === selectedCustomerId && p.menuId === m.id);
     if (cp && cp.price) {
@@ -569,23 +588,107 @@ function renderMenus() {
     return;
   }
 
-  const makananHtml = makanan.map(m => {
-    const dp = getDisplayPrice(m);
+const makananHtml = makanan.map(m => {
+    const hasVariants = m.hasVariant && m.variants && m.variants.length > 0;
+    let displayPrice, cheapestVariant, priceNote = '';
+    if (hasVariants) {
+      cheapestVariant = m.variants.reduce((min, v) => v.price < min.price ? v : min, m.variants[0]);
+      displayPrice = cheapestVariant.price;
+    } else {
+      const dp = getDisplayPrice(m);
+      displayPrice = dp.price;
+      priceNote = dp.note;
+    }
+    const variantBadge = hasVariants ? '<span style="font-size:0.65rem; background:#ea580c; color:#fff; padding:2px 6px; border-radius:4px; margin-left:6px;">Varian</span>' : '';
+    const variantDropdown = hasVariants ? `
+      <div class="variant-dropdown-wrapper" style="position:relative; display:inline-block;">
+        <button type="button" class="variant-dropdown-toggle" onclick="event.stopPropagation(); toggleVariantDropdown('${m.id}', this)" 
+                style="background:#f3f4f6; border:none; border-radius:6px; padding:6px 10px; cursor:pointer; font-size:0.75rem; color:#374151; display:flex; align-items:center; gap:4px; transition:background 0.2s;"
+                onmouseover="this.style.background='#e5e7eb'" onmouseout="this.style.background='#f3f4f6'"
+                title="Pilih varian lain">▼ <span style="font-size:0.65rem;">Varian</span></button>
+        <div class="variant-dropdown-menu" id="variant-dropdown-${m.id}" style="display:none; position:absolute; bottom:100%; right:0; margin-bottom:4px; background:#fff; border:1px solid #e5e7eb; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.15); z-index:100; min-width:180px; max-height:200px; overflow-y:auto;">
+          ${m.variants.map((v, idx) => {
+            const variantPrice = getDisplayPrice({ ...m, price: v.price });
+            const isCheapest = v === cheapestVariant;
+            return `
+              <button type="button" onclick="event.stopPropagation(); selectVariantForCart('${m.id}', ${idx})"
+                      style="width:100%; display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border:none; background:${isCheapest ? '#f0fdf4' : '#fff'}; cursor:pointer; text-align:left; border-bottom:${idx < m.variants.length - 1 ? '1px solid #f3f4f6' : 'none'};"
+                      onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='${isCheapest ? '#f0fdf4' : '#fff'}'">
+                <div>
+                  <div style="font-weight:600; font-size:0.85rem; color:#111827;">${v.name}${isCheapest ? ' <span style="font-size:0.65rem; background:#16a34a; color:#fff; padding:1px 4px; border-radius:3px; margin-left:4px;">Default</span>' : ''}</div>
+                  <div style="font-size:0.75rem; color:#6b7280;">Harga: ${rupiah(v.price)}</div>
+                </div>
+                <div style="font-weight:700; font-size:0.9rem; color:#ea580c;">${rupiah(variantPrice.price)}${variantPrice.note}</div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    ` : '';
     return `
-      <button class="menu-item" onclick="addToCart('${m.id}')">
-        <div class="menu-name">${m.name}</div>
-        <div class="menu-price">${rupiah(dp.price)}${dp.note}</div>
-      </button>
+      <div class="menu-item-wrapper" style="position:relative;">
+        <button class="menu-item" onclick="${hasVariants ? `addCheapestVariantToCart('${m.id}')` : `addToCart('${m.id}')`}" style="width:100%; text-align:left;">
+          <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+            <div class="menu-name" style="flex:1;">${m.name}${variantBadge}</div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <div class="menu-price" style="font-weight:700; color:#ea580c;">${rupiah(displayPrice)}${priceNote}</div>
+              ${variantDropdown}
+            </div>
+          </div>
+        </button>
+      </div>
     `;
   }).join('') || `<p style="color:#9ca3af; font-size:0.8rem; padding:8px;">Belum ada makanan.</p>`;
 
-  const minumanHtml = minuman.map(m => {
-    const dp = getDisplayPrice(m);
+const minumanHtml = minuman.map(m => {
+    const hasVariants = m.hasVariant && m.variants && m.variants.length > 0;
+    let displayPrice, cheapestVariant, priceNote = '';
+    if (hasVariants) {
+      cheapestVariant = m.variants.reduce((min, v) => v.price < min.price ? v : min, m.variants[0]);
+      displayPrice = cheapestVariant.price;
+    } else {
+      const dp = getDisplayPrice(m);
+      displayPrice = dp.price;
+      priceNote = dp.note;
+    }
+    const variantBadge = hasVariants ? '<span style="font-size:0.65rem; background:#ea580c; color:#fff; padding:2px 6px; border-radius:4px; margin-left:6px;">Varian</span>' : '';
+    const variantDropdown = hasVariants ? `
+      <div class="variant-dropdown-wrapper" style="position:relative; display:inline-block;">
+        <button type="button" class="variant-dropdown-toggle" onclick="event.stopPropagation(); toggleVariantDropdown('${m.id}', this)" 
+                style="background:#f3f4f6; border:none; border-radius:6px; padding:6px 10px; cursor:pointer; font-size:0.75rem; color:#374151; display:flex; align-items:center; gap:4px; transition:background 0.2s;"
+                onmouseover="this.style.background='#e5e7eb'" onmouseout="this.style.background='#f3f4f6'"
+                title="Pilih varian lain">▼ <span style="font-size:0.65rem;">Varian</span></button>
+        <div class="variant-dropdown-menu" id="variant-dropdown-${m.id}" style="display:none; position:absolute; bottom:100%; right:0; margin-bottom:4px; background:#fff; border:1px solid #e5e7eb; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.15); z-index:100; min-width:180px; max-height:200px; overflow-y:auto;">
+          ${m.variants.map((v, idx) => {
+            const variantPrice = getDisplayPrice({ ...m, price: v.price });
+            const isCheapest = v === cheapestVariant;
+            return `
+              <button type="button" onclick="event.stopPropagation(); selectVariantForCart('${m.id}', ${idx})"
+                      style="width:100%; display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border:none; background:${isCheapest ? '#f0fdf4' : '#fff'}; cursor:pointer; text-align:left; border-bottom:${idx < m.variants.length - 1 ? '1px solid #f3f4f6' : 'none'};"
+                      onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='${isCheapest ? '#f0fdf4' : '#fff'}'">
+                <div>
+                  <div style="font-weight:600; font-size:0.85rem; color:#111827;">${v.name}${isCheapest ? ' <span style="font-size:0.65rem; background:#16a34a; color:#fff; padding:1px 4px; border-radius:3px; margin-left:4px;">Default</span>' : ''}</div>
+                  <div style="font-size:0.75rem; color:#6b7280;">Harga: ${rupiah(v.price)}</div>
+                </div>
+                <div style="font-weight:700; font-size:0.9rem; color:#ea580c;">${rupiah(variantPrice.price)}${variantPrice.note}</div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    ` : '';
     return `
-      <button class="menu-item" onclick="addToCart('${m.id}')">
-        <div class="menu-name">${m.name}</div>
-        <div class="menu-price">${rupiah(dp.price)}${dp.note}</div>
-      </button>
+      <div class="menu-item-wrapper" style="position:relative;">
+        <button class="menu-item" onclick="${hasVariants ? `addCheapestVariantToCart('${m.id}')` : `addToCart('${m.id}')`}" style="width:100%; text-align:left;">
+          <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+            <div class="menu-name" style="flex:1;">${m.name}${variantBadge}</div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <div class="menu-price" style="font-weight:700; color:#ea580c;">${rupiah(displayPrice)}${priceNote}</div>
+              ${variantDropdown}
+            </div>
+          </div>
+        </button>
+      </div>
     `;
   }).join('') || `<p style="color:#9ca3af; font-size:0.8rem; padding:8px;">Belum ada minuman.</p>`;
 
@@ -644,10 +747,13 @@ function renderMenus() {
           <tbody>
             ${items.map(m => {
               const dp = getDisplayPrice(m);
+              const variantInfo = m.hasVariant && m.variants && m.variants.length > 0 
+                ? `<br><small style="color:#ea580c;">Varian: ${m.variants.map(v => `${v.name} (${rupiah(v.price)})`).join(', ')}</small>`
+                : '';
               return `
                 <tr style="border-bottom:1px solid #e5e7eb;">
                   <td style="padding:6px 8px; color:#6b7280;">${no++}</td>
-                  <td style="padding:6px 8px; font-weight:600;">${m.name}</td>
+                  <td style="padding:6px 8px; font-weight:600;">${m.name}${variantInfo}</td>
                   <td style="padding:6px 8px; text-align:right;">${rupiah(dp.price)}${dp.note}</td>
                   <td style="padding:6px 8px; text-align:center;">
                     <div style="display:flex; flex-direction:column; gap:2px; align-items:center;">
@@ -770,10 +876,13 @@ const renderGroupNoActive = (mainCat, subcats) => {
         <tbody>
           ${items.map(m => {
             const dp = getDisplayPrice(m);
+            const variantInfo = m.hasVariant && m.variants && m.variants.length > 0 
+              ? `<br><small style="color:#ea580c;">Varian: ${m.variants.map(v => `${v.name} (${rupiah(v.price)})`).join(', ')}</small>`
+              : '';
             return `
               <tr style="border-bottom:1px solid #e5e7eb;">
                 <td style="padding:6px 8px; color:#6b7280;">${no++}</td>
-                <td style="padding:6px 8px; font-weight:600;">${m.name}</td>
+                <td style="padding:6px 8px; font-weight:600;">${m.name}${variantInfo}</td>
                 <td style="padding:6px 8px; text-align:right;">${rupiah(dp.price)}${dp.note}</td>
                 <td style="padding:6px 8px; text-align:center;">
                   <div style="display:flex; flex-direction:column; gap:2px; align-items:center;">
@@ -1036,6 +1145,13 @@ window.editMenu = function(id) {
     const defaultCat = cats[1] || cats[0] || 'Makanan';
     catSel.value = defaultCat;
 
+    // Load variants if exist
+    if (menu.hasVariant && menu.variants && menu.variants.length > 0) {
+      loadVariantsIntoEditForm(menu.variants);
+    } else {
+      clearVariantFields('edit');
+    }
+
     // Muat aturan diskon lama (jika ada) untuk menu yang diedit, agar muncul di tombol mata
     discountItems = [];
     diskonExpandedGroups = {};
@@ -1085,15 +1201,35 @@ window.simpanEditMenu = async function() {
   const id = idInput ? idInput.value : '';
   const nama = namaInput ? namaInput.value.trim() : '';
   const kategori = catSel ? catSel.value : 'Makanan';
-  const harga = window.parseRupiahInput(hargaInput ? hargaInput.value : '');
-
-  if (!id || !nama || harga <= 0) return alert("Isi semua data menu dengan benar!");
+  const hasVariant = document.getElementById('menu-edit-has-variant')?.checked;
+  
+  let harga = 0;
+  let variants = [];
+  
+  if (hasVariant) {
+    variants = getVariantsFromForm('edit');
+    if (variants.length === 0) return alert("Tambah minimal 1 varian dengan nama dan harga!");
+    // Use first variant price as default price for backward compatibility
+    harga = variants[0].price;
+  } else {
+    harga = window.parseRupiahInput(hargaInput ? hargaInput.value : '');
+    if (!id || !nama || harga <= 0) return alert("Isi semua data menu dengan benar!");
+  }
 
   const catDataEdit = menuCategories.find(c => c.name === kategori);
   const grupEdit = catDataEdit ? catDataEdit.group : (customCategories.get(kategori) || 'Makanan');
   const categories = kategori ? [grupEdit, kategori] : ['Makanan'];
 
-  await updateDoc(doc(db, "menus", id), { name: nama, category: categories, price: harga });
+  const menuData = { name: nama, category: categories, price: harga };
+  if (hasVariant && variants.length > 0) {
+    menuData.hasVariant = true;
+    menuData.variants = variants;
+  } else {
+    menuData.hasVariant = false;
+    menuData.variants = [];
+  }
+
+  await updateDoc(doc(db, "menus", id), menuData);
 
   // Simpan aturan diskon jika ada item target dan nominal diskon
   const diskonAmount = window.parseRupiahInput(document.getElementById('diskon-amount-edit')?.value || '0');
@@ -1233,9 +1369,11 @@ function hitungDiskonKeranjang() {
   let totalDiscount = 0;
   const detail = []; // { triggerName, targets: [{name, qty}], amount }
   discountRules.forEach(rule => {
-    const triggerQty = cart.filter(c => c.id === rule.triggerMenuId).reduce((s, c) => s + c.qty, 0);
+    // Check trigger - match against baseMenuId for variant items
+    const triggerQty = cart.filter(c => (c.baseMenuId || c.id) === rule.triggerMenuId).reduce((s, c) => s + c.qty, 0);
     if (triggerQty === 0) return;
-    const targets = cart.filter(c => rule.targetMenuIds && rule.targetMenuIds.includes(c.id));
+    // Check targets - match against baseMenuId for variant items
+    const targets = cart.filter(c => rule.targetMenuIds && rule.targetMenuIds.includes(c.baseMenuId || c.id));
     if (targets.length === 0) return;
     const targetSubtotal = targets.reduce((s, c) => s + c.price * c.qty, 0);
     if (targetSubtotal === 0) return;
@@ -1250,7 +1388,7 @@ function hitungDiskonKeranjang() {
       triggerName: trigger ? trigger.name : rule.triggerMenuName,
       amount: ruleDiscount,
       targets: targets.map(t => {
-        const m = menus.find(x => x.id === t.id);
+        const m = menus.find(x => x.id === (t.baseMenuId || t.id));
         const cats = Array.isArray(m && m.category) ? m.category : [(m && m.category) || 'Makanan'];
         return { id: t.id, name: t.name, qty: t.qty, cats };
       })
@@ -1273,13 +1411,14 @@ function renderCart() {
 
   let total = 0;
   const { totalDiscount, detail } = hitungDiskonKeranjang();
-  cartEl.innerHTML = cart.map(c => {
+cartEl.innerHTML = cart.map(c => {
     const sub = c.price * c.qty;
     total += sub;
+    const variantDisplay = c.variantName ? `<br><small style="color:#ea580c; font-weight:600;">Varian: ${c.variantName}</small>` : '';
     return `
   <div class="cart-row">
     <div>
-      <b>${c.name} x ${c.qty}</b>${c.priceNote ? `<span class="cart-customer-badge">${c.priceNote}</span>` : ''}<br>
+      <b>${c.name} x ${c.qty}</b>${variantDisplay}${c.priceNote ? `<span class="cart-customer-badge">${c.priceNote}</span>` : ''}<br>
       <small>${rupiah(c.price)}</small>
       <button class="edit-price-btn" onclick="event.stopPropagation(); openEditPrice('${c.id}', ${c.price})">Edit</button>
     </div>
@@ -2636,6 +2775,343 @@ window.simpanDiskon = () => {
   }).catch(err => {
     alert("Gagal simpan diskon: " + err.message);
   });
+};
+
+// ========== VARIANT FUNCTIONS ==========
+
+// Toggle variant fields visibility
+window.toggleVariantFields = function(mode) {
+  const isMain = mode === 'main';
+  const checkboxId = isMain ? 'new-menu-has-variant' : 'menu-edit-has-variant';
+  const priceWrapperId = isMain ? 'new-menu-price-wrapper' : 'menu-edit-price-wrapper';
+  const variantsWrapperId = isMain ? 'new-menu-variants-wrapper' : 'menu-edit-variants-wrapper';
+  const containerId = isMain ? 'new-menu-variants-container' : 'menu-edit-variants-container';
+  
+  const checkbox = document.getElementById(checkboxId);
+  const priceWrapper = document.getElementById(priceWrapperId);
+  const variantsWrapper = document.getElementById(variantsWrapperId);
+  
+  if (checkbox.checked) {
+    priceWrapper.style.display = 'none';
+    variantsWrapper.style.display = 'block';
+    // Add first variant field if empty
+    const container = document.getElementById(containerId);
+    if (container && container.children.length === 0) {
+      addVariantField(mode);
+    }
+  } else {
+    priceWrapper.style.display = 'flex';
+    variantsWrapper.style.display = 'none';
+  }
+};
+
+// Add a variant input row
+window.addVariantField = function(mode, variantData = null) {
+  const isMain = mode === 'main';
+  const containerId = isMain ? 'new-menu-variants-container' : 'menu-edit-variants-container';
+  const container = document.getElementById(containerId);
+  
+  if (!container) return;
+  
+  const variantIndex = container.children.length;
+  const variantName = variantData ? variantData.name : '';
+  const variantPrice = variantData ? variantData.price : '';
+  
+  const div = document.createElement('div');
+  div.style.cssText = 'display:flex; gap:8px; margin-bottom:8px; align-items:center; flex-wrap:wrap;';
+  div.innerHTML = `
+    <input type="text" placeholder="Nama varian (contoh: Pedas)" value="${variantName}" 
+           style="flex:1; min-width:120px; padding:8px; border:1px solid #d1d5db; border-radius:6px; font-size:0.9rem;" 
+           data-variant-name="true" />
+    <div class="price-row" style="flex:1; min-width:140px; max-width:200px;">
+      <input type="text" inputmode="decimal" placeholder="Harga (contoh: 15 = 15.000)" value="${variantPrice}" 
+             onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" 
+             style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:6px; font-size:0.9rem;"
+             data-variant-price="true" />
+      <button type="button" onclick="kaliSeribu(this.previousElementSibling)">×1000</button>
+    </div>
+    <button type="button" onclick="removeVariantField(this, '${mode}')" 
+            style="padding:6px 10px; background:#fee2e2; color:#dc2626; border:none; border-radius:6px; font-size:0.8rem; cursor:pointer;"
+            title="Hapus varian">✕</button>
+  `;
+  container.appendChild(div);
+};
+
+// Remove a variant input row
+window.removeVariantField = function(button, mode) {
+  const row = button.closest('[data-variant-name="true"]')?.parentElement || button.closest(':scope > div');
+  if (row && row.parentElement) {
+    row.parentElement.removeChild(row);
+  }
+};
+
+// Get variants data from form
+function getVariantsFromForm(mode) {
+  const isMain = mode === 'main';
+  const containerId = isMain ? 'new-menu-variants-container' : 'menu-edit-variants-container';
+  const container = document.getElementById(containerId);
+  
+  if (!container) return [];
+  
+  const variants = [];
+  // Select direct child divs (each variant row)
+  const rows = container.querySelectorAll(':scope > div');
+  rows.forEach(row => {
+    const nameInput = row.querySelector('[data-variant-name="true"]');
+    const priceInput = row.querySelector('[data-variant-price="true"]');
+    if (nameInput && priceInput) {
+      const name = nameInput.value.trim();
+      const price = window.parseRupiahInput(priceInput.value);
+      if (name && price > 0) {
+        variants.push({ name, price });
+      }
+    }
+  });
+  return variants;
+}
+
+// Clear variant fields
+function clearVariantFields(mode) {
+  const isMain = mode === 'main';
+  const containerId = isMain ? 'new-menu-variants-container' : 'menu-edit-variants-container';
+  const container = document.getElementById(containerId);
+  if (container) container.innerHTML = '';
+  
+  const checkboxId = isMain ? 'new-menu-has-variant' : 'menu-edit-has-variant';
+  const priceWrapperId = isMain ? 'new-menu-price-wrapper' : 'menu-edit-price-wrapper';
+  const variantsWrapperId = isMain ? 'new-menu-variants-wrapper' : 'menu-edit-variants-wrapper';
+  
+  const checkbox = document.getElementById(checkboxId);
+  const priceWrapper = document.getElementById(priceWrapperId);
+  const variantsWrapper = document.getElementById(variantsWrapperId);
+  
+  if (checkbox) checkbox.checked = false;
+  if (priceWrapper) priceWrapper.style.display = 'flex';
+  if (variantsWrapper) variantsWrapper.style.display = 'none';
+}
+
+// Load variants into edit form
+function loadVariantsIntoEditForm(variants) {
+  clearVariantFields('edit');
+  if (variants && variants.length > 0) {
+    const checkbox = document.getElementById('menu-edit-has-variant');
+    if (checkbox) {
+      checkbox.checked = true;
+      toggleVariantFields('edit');
+    }
+    variants.forEach(v => addVariantField('edit', v));
+  }
+}
+
+// ========== VARIANT DROPDOWN (Kasir View) ==========
+
+// Toggle variant dropdown
+window.toggleVariantDropdown = function(menuId, button) {
+  // Close all other dropdowns first
+  document.querySelectorAll('.variant-dropdown-menu').forEach(menu => {
+    if (menu.id !== `variant-dropdown-${menuId}`) {
+      menu.style.display = 'none';
+    }
+  });
+  document.querySelectorAll('.variant-dropdown-toggle').forEach(btn => {
+    if (btn !== button) {
+      btn.textContent = '▼';
+    }
+  });
+
+  const menu = document.getElementById(`variant-dropdown-${menuId}`);
+  if (menu) {
+    const isOpen = menu.style.display !== 'none';
+    menu.style.display = isOpen ? 'none' : 'block';
+    button.textContent = isOpen ? '▼' : '▲';
+  }
+};
+
+// Add cheapest variant to cart (default click)
+window.addCheapestVariantToCart = function(menuId) {
+  const menu = menus.find(m => m.id === menuId);
+  if (!menu || !menu.hasVariant || !menu.variants || menu.variants.length === 0) {
+    return addToCart(menuId);
+  }
+
+  // Find cheapest variant
+  const cheapestVariant = menu.variants.reduce((min, v) => v.price < min.price ? v : min, menu.variants[0]);
+  addVariantToCart(menuId, cheapestVariant, 0);
+};
+
+// Select specific variant from dropdown and add to cart
+window.selectVariantForCart = function(menuId, variantIndex) {
+  const menu = menus.find(m => m.id === menuId);
+  if (!menu || !menu.variants || !menu.variants[variantIndex]) return;
+
+  const variant = menu.variants[variantIndex];
+  addVariantToCart(menuId, variant, variantIndex);
+
+  // Close dropdown
+  const dropdown = document.getElementById(`variant-dropdown-${menuId}`);
+  if (dropdown) dropdown.style.display = 'none';
+  const toggle = dropdown?.previousElementSibling;
+  if (toggle) toggle.textContent = '▼';
+};
+
+// Add variant to cart
+function addVariantToCart(menuId, variant, variantIndex) {
+  let price = variant.price;
+  let priceNote = '';
+  
+  if (selectedCustomerId) {
+    const cp = customerPrices.find(p => p.customerId === selectedCustomerId && p.menuId === menuId);
+    if (cp && cp.price) {
+      price = cp.price;
+      priceNote = ' (Harga Pelanggan)';
+    }
+  }
+
+  const cartItemId = `${menuId}_${variantIndex}`;
+  const existing = cart.find(c => c.id === cartItemId);
+  
+  if (existing) {
+    existing.qty += 1;
+    existing.price = price;
+    existing.priceNote = priceNote;
+  } else {
+    cart.push({ 
+      ...menu, 
+      id: cartItemId, 
+      baseMenuId: menuId,
+      variantIndex: variantIndex,
+      variantName: variant.name,
+      price, 
+      qty: 1, 
+      priceNote 
+    });
+  }
+  
+  renderCart();
+
+  // Tutup semua dropdown setelah memilih menu
+  document.querySelectorAll('.menu-dropdown-overlay').forEach(el => {
+    el.style.display = 'none';
+  });
+  document.querySelectorAll('.menu-category-toggle').forEach(t => {
+    t.classList.remove('open');
+  });
+  // Close variant dropdowns
+  document.querySelectorAll('.variant-dropdown-menu').forEach(m => m.style.display = 'none');
+  document.querySelectorAll('.variant-dropdown-toggle').forEach(b => b.textContent = '▼');
+}
+
+// Close variant dropdowns when clicking outside
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.variant-dropdown-wrapper')) {
+    document.querySelectorAll('.variant-dropdown-menu').forEach(m => m.style.display = 'none');
+    document.querySelectorAll('.variant-dropdown-toggle').forEach(b => b.textContent = '▼');
+  }
+});
+
+// ========== VARIANT SELECTOR POPUP ==========
+let variantSelectorMenuId = null;
+
+// Open variant selector popup
+window.openVariantSelector = function(menuId) {
+  const menu = menus.find(m => m.id === menuId);
+  if (!menu || !menu.hasVariant || !menu.variants || menu.variants.length === 0) {
+    return addToCart(menuId); // Fallback to direct add
+  }
+  
+  variantSelectorMenuId = menuId;
+  const popup = document.getElementById('variant-selector-popup');
+  const nameEl = document.getElementById('variant-selector-menu-name');
+  const listEl = document.getElementById('variant-selector-list');
+  
+  nameEl.textContent = menu.name;
+  
+  let html = '';
+  menu.variants.forEach((variant, index) => {
+    const dp = getDisplayPrice({ ...menu, price: variant.price });
+    html += `
+      <button type="button" onclick="selectVariant(${index})" 
+              style="width:100%; display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border:1px solid #e5e7eb; border-radius:8px; margin-bottom:8px; background:#fff; cursor:pointer; text-align:left; transition:background 0.2s;"
+              onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='#fff'">
+        <div>
+          <div style="font-weight:600; font-size:0.95rem; color:#111827;">${variant.name}</div>
+          <div style="font-size:0.8rem; color:#6b7280;">Harga: ${rupiah(variant.price)}</div>
+        </div>
+        <div style="font-weight:700; font-size:1.1rem; color:#ea580c;">${rupiah(dp.price)}${dp.note}</div>
+      </button>
+    `;
+  });
+  
+  listEl.innerHTML = html;
+  popup.classList.remove('popup-hidden');
+};
+
+// Close variant selector popup
+window.closeVariantSelector = function() {
+  document.getElementById('variant-selector-popup').classList.add('popup-hidden');
+  variantSelectorMenuId = null;
+};
+
+// Select a variant and add to cart
+window.selectVariant = function(variantIndex) {
+  if (variantSelectorMenuId === null) return;
+  
+  const menu = menus.find(m => m.id === variantSelectorMenuId);
+  if (!menu || !menu.variants || !menu.variants[variantIndex]) return;
+  
+  const variant = menu.variants[variantIndex];
+  let price = variant.price;
+  let priceNote = '';
+  
+  if (selectedCustomerId) {
+    const cp = customerPrices.find(p => p.customerId === selectedCustomerId && p.menuId === variantSelectorMenuId);
+    if (cp && cp.price) {
+      price = cp.price;
+      priceNote = ' (Harga Pelanggan)';
+    }
+  }
+  
+  // Create cart item with variant info
+  const cartItemId = `${menu.id}_${variantIndex}`; // Unique ID for variant
+  const existing = cart.find(c => c.id === cartItemId);
+  
+  if (existing) {
+    existing.qty += 1;
+    existing.price = price;
+    existing.priceNote = priceNote;
+  } else {
+    cart.push({ 
+      ...menu, 
+      id: cartItemId, 
+      baseMenuId: menu.id,
+      variantIndex: variantIndex,
+      variantName: variant.name,
+      price, 
+      qty: 1, 
+      priceNote 
+    });
+  }
+  
+  renderCart();
+  closeVariantSelector();
+  
+  // Tutup semua dropdown setelah memilih menu
+  document.querySelectorAll('.menu-dropdown-overlay').forEach(el => {
+    el.style.display = 'none';
+  });
+  document.querySelectorAll('.menu-category-toggle').forEach(t => {
+    t.classList.remove('open');
+  });
+};
+
+// Update getDisplayPrice to handle variant menu items (cart items with variant)
+const originalGetDisplayPrice = window.getDisplayPrice;
+window.getDisplayPrice = function(m) {
+  // If it's a variant cart item, use its price directly
+  if (m.variantIndex !== undefined && m.variants && m.variants[m.variantIndex]) {
+    return { price: m.price, note: m.priceNote || '' };
+  }
+  return originalGetDisplayPrice(m);
 };
 
 // Inisialisasi saat halaman pertama kali dimuat

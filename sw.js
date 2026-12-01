@@ -1,4 +1,4 @@
-const CACHE_NAME = "kasir-winum-v7";
+const CACHE_NAME = "kasir-winum-v15";
 const ASSETS = [
   "./",
   "./index.html",

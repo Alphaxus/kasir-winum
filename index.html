@@ -261,10 +261,28 @@
                 <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px;">
                     <select id="new-menu-category" style="flex:1;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;"></select>
                 </div>
-                <div class="price-row">
-                  <input type="text" inputmode="decimal" id="new-menu-price" placeholder="Harga Default (contoh: 12 = 12.000)" onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
+                
+                <!-- Checkbox Varian -->
+                <div style="margin-bottom:10px; display:flex; align-items:center; gap:8px;">
+                    <input type="checkbox" id="new-menu-has-variant" onchange="toggleVariantFields('main')" style="width:18px; height:18px; accent-color:#ea580c;" />
+                    <label for="new-menu-has-variant" style="font-size:0.9rem; font-weight:600; color:#374151; cursor:pointer;">Varian</label>
+                    <span style="font-size:0.75rem; color:#6b7280;">Centang untuk menambah varian (misal: Pedas, Manis, dll)</span>
+                </div>
+
+                <!-- Default Price (shown when no variant) -->
+                <div id="new-menu-price-wrapper" class="price-row">
+                    <input type="text" inputmode="decimal" id="new-menu-price" placeholder="Harga Default (contoh: 12 = 12.000)" onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
 <button type="button" onclick="kaliSeribu(document.getElementById('new-menu-price'))">×1000</button>
 </div>
+
+                <!-- Variant Fields (shown when variant checked) -->
+                <div id="new-menu-variants-wrapper" style="display:none; margin-top:8px;">
+                    <div style="font-size:0.75rem; color:#6b7280; margin-bottom:8px; font-weight:600;">Daftar Varian</div>
+                    <div id="new-menu-variants-container"></div>
+                    <button type="button" onclick="addVariantField('main')" style="margin-top:8px; padding:8px 12px; background:#e5e7eb; color:#374151; border:none; border-radius:6px; font-size:0.85rem; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                        <span style="font-size:1rem;">+</span> Tambah Varian
+                    </button>
+                </div>
 
                 <!-- Bar Diskon: tombol Diskon + dan tombol mata (👁) di sebelah kanan -->
                 <div class="diskon-bar" style="display:flex; align-items:center; gap:8px; margin:12px 0; padding:10px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:10px;">
@@ -392,7 +410,7 @@
             </div>
         </div>
 
-    <!-- Floating Edit Menu Popup -->
+<!-- Floating Edit Menu Popup -->
     <div id="menu-edit-popup" class="popup-overlay popup-hidden" onclick="closeMenuEditPopup()">
             <div class="popup-box" onclick="event.stopPropagation()">
                 <div class="popup-title">Edit Menu</div>
@@ -405,10 +423,28 @@
                     <div style="font-size:0.75rem;color:#6b7280;margin-bottom:4px;">Kategori</div>
                     <select id="menu-edit-category" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;"></select>
                 </div>
-                <div style="margin-bottom:12px;">
+                
+                <!-- Checkbox Varian (Edit) -->
+                <div style="margin-bottom:10px; display:flex; align-items:center; gap:8px;">
+                    <input type="checkbox" id="menu-edit-has-variant" onchange="toggleVariantFields('edit')" style="width:18px; height:18px; accent-color:#ea580c;" />
+                    <label for="menu-edit-has-variant" style="font-size:0.9rem; font-weight:600; color:#374151; cursor:pointer;">Varian</label>
+                    <span style="font-size:0.75rem; color:#6b7280;">Centang untuk menambah varian (misal: Pedas, Manis, dll)</span>
+                </div>
+
+                <!-- Default Price (shown when no variant) -->
+                <div id="menu-edit-price-wrapper" style="margin-bottom:12px;">
                     <div style="font-size:0.75rem;color:#6b7280;margin-bottom:4px;">Harga Default</div>
                     <input type="text" inputmode="decimal" id="menu-edit-harga" placeholder="Harga default" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;" onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
 <button type="button" onclick="kaliSeribu(document.getElementById('menu-edit-harga'))">×1000</button>
+</div>
+
+                <!-- Variant Fields (shown when variant checked) -->
+                <div id="menu-edit-variants-wrapper" style="display:none; margin-top:8px;">
+                    <div style="font-size:0.75rem; color:#6b7280; margin-bottom:8px; font-weight:600;">Daftar Varian</div>
+                    <div id="menu-edit-variants-container"></div>
+                    <button type="button" onclick="addVariantField('edit')" style="margin-top:8px; padding:8px 12px; background:#e5e7eb; color:#374151; border:none; border-radius:6px; font-size:0.85rem; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                        <span style="font-size:1rem;">+</span> Tambah Varian
+                    </button>
                 </div>
 
                 <!-- Bar Diskon (Edit Menu) -->
@@ -514,6 +550,18 @@
         </div>
     </div>
 
+    <!-- Variant Selector Popup -->
+    <div id="variant-selector-popup" class="popup-overlay popup-hidden" onclick="closeVariantSelector()">
+        <div class="popup-box" onclick="event.stopPropagation()">
+            <div class="popup-title">Pilih Varian</div>
+            <div id="variant-selector-menu-name" style="font-weight:600; color:#374151; margin-bottom:12px; font-size:1rem;"></div>
+            <div id="variant-selector-list" style="max-height:300px; overflow-y:auto;"></div>
+            <div class="popup-actions" style="margin-top:12px;">
+                <button onclick="closeVariantSelector()">Batal</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal Detail Diskon Keranjang -->
     <div id="cart-discount-modal" class="popup-overlay" style="display:none;" onclick="closeCartDiscountDetail()">
         <div class="popup-box" onclick="event.stopPropagation()">
@@ -523,11 +571,11 @@
     </div>
     <script type="module" src="script.js"></script>
     <script>
-        if ("serviceWorker" in navigator) {
-            window.addEventListener("load", () => {
-                navigator.serviceWorker.register("./sw.js");
-            });
-        }
+        // if ("serviceWorker" in navigator) {
+        //     window.addEventListener("load", () => {
+        //         navigator.serviceWorker.register("./sw.js");
+        //     });
+        // }
     </script>
 </body>
 
