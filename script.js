@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, query, orderBy, getDocs, where, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, query, orderBy, getDocs, where, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyACq4Vs5VgKrH24mqOXY9G5R3PUtReM2qw",
@@ -1232,6 +1232,8 @@ window.simpanEditMenu = async function() {
   if (hasVariant && variants.length > 0) {
     menuData.hasVariant = true;
     menuData.variants = variants;
+    // Hapus field harga default lama agar tidak tertinggal saat beralih ke varian
+    menuData.price = deleteField();
   } else {
     menuData.hasVariant = false;
     menuData.variants = [];
@@ -2938,7 +2940,7 @@ window.toggleVariantFields = function(mode) {
   if (checkbox.checked) {
     priceWrapper.style.display = 'none';
     variantsWrapper.style.display = 'block';
-    // Add first variant field if empty
+    // Add first variant field if empty (kosong, jangan bawa harga lama agar tidak menimpa harga satuan)
     const container = document.getElementById(containerId);
     if (container && container.children.length === 0) {
       addVariantField(mode);
