@@ -752,14 +752,26 @@ const minumanHtml = minuman.map(m => {
           <tbody>
             ${items.map(m => {
               const dp = getDisplayPrice(m);
-              const variantInfo = m.hasVariant && m.variants && m.variants.length > 0 
-                ? `<br><small style="color:#ea580c;">Varian: ${m.variants.map(v => `${v.name} (${rupiah(v.price)})`).join(', ')}</small>`
-                : '';
+              const hasVariants = m.hasVariant && m.variants && m.variants.length > 0;
+              // Nama menu di kolom kiri: hanya varian, tanpa nama induk terpisah
+              const namaHtml = hasVariants ? `
+                <div style="display:flex; flex-direction:column; gap:2px; line-height:1.4;">
+                  ${m.variants.slice(0,2).map(v => `
+                    <div style="color:#ea580c; font-size:0.8rem; font-weight:600; line-height:1.4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${m.name} ${v.name}</div>
+                  `).join('')}
+                </div>
+              ` : m.name;
+              // Harga kolom kanan: harga tiap varian sejajar dengan namanya di kolom kiri
+              const hargaHtml = hasVariants ? `
+                <div style="color:#ea580c; font-size:0.8rem; display:flex; flex-direction:column; gap:2px; text-align:right; line-height:1.4;">
+                  ${m.variants.slice(0,2).map(v => `<div style="line-height:1.4; white-space:nowrap;">${rupiah(v.price)}</div>`).join('')}
+                </div>
+              ` : `${rupiah(dp.price)}${dp.note}`;
               return `
                 <tr style="border-bottom:1px solid #e5e7eb;">
                   <td style="padding:6px 8px; color:#6b7280;">${no++}</td>
-                  <td style="padding:6px 8px; font-weight:600;">${m.name}${variantInfo}</td>
-                  <td style="padding:6px 8px; text-align:right;">${rupiah(dp.price)}${dp.note}</td>
+                  <td style="padding:6px 8px; vertical-align:top; font-size:0.85rem; text-align:left;">${namaHtml}</td>
+                  <td style="padding:6px 8px; text-align:right; vertical-align:top; font-size:0.85rem;">${hargaHtml}</td>
                   <td style="padding:6px 8px; text-align:center;">
                     <div style="display:flex; flex-direction:column; gap:2px; align-items:center;">
                       <button onclick="editMenu('${m.id}')" style="padding:4px 8px; background:#f59e0b; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; width:70px;">Edit</button>
