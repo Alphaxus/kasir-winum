@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#ea580c" />
     <title>Kasir Winum</title>
     <link rel="manifest" href="manifest.json" />
-    <link rel="stylesheet" href="style.css?v=202612011416">
+    <link rel="stylesheet" href="style.css" />
 </head>
 
 <body>
@@ -80,7 +80,6 @@
                 <div id="kasir-offline-view" style="display:block;">
                     <h3>Pilih Menu</h3>
                     <div class="menu-categories">
-                        <!-- Tombol Tambah Menu tunggal (+) untuk Makanan & Minuman -->
                         <div style="margin-bottom:12px; text-align:center;">
                             <div class="menu-category-add-section" onclick="openMenuMultiPopup('Makanan')" style="display:inline-flex;">
                                 <div class="menu-category-logo">+</div>
@@ -88,7 +87,6 @@
                                 <span class="menu-category-toggle">▼</span>
                             </div>
                         </div>
-                        <!-- Kolom Makanan (dropdown overlay, hanya untuk filter internal) -->
                         <div class="menu-category-column">
                             <div class="menu-category-dropdown-wrapper"
                                 style="position:relative; display:inline-block; width:100%;">
@@ -101,7 +99,6 @@
                                 </div>
                             </div>
                         </div>
-                        <!-- Kolom Minuman (dropdown overlay, hanya untuk filter internal) -->
                         <div class="menu-category-column">
                             <div class="menu-category-dropdown-wrapper"
                                 style="position:relative; display:inline-block; width:100%;">
@@ -143,7 +140,6 @@
 
                     <h3>Pilih Menu</h3>
                     <div class="menu-categories">
-                        <!-- Tombol Tambah Menu tunggal (+) untuk Makanan & Minuman -->
                         <div style="margin-bottom:12px; text-align:center;">
                             <div class="menu-category-add-section" onclick="openMenuMultiPopup('Makanan')" style="display:inline-flex;">
                                 <div class="menu-category-logo">+</div>
@@ -151,7 +147,6 @@
                                 <span class="menu-category-toggle">▼</span>
                             </div>
                         </div>
-                        <!-- Kolom Makanan (dropdown overlay, hanya untuk filter internal) -->
                         <div class="menu-category-column">
                             <div class="menu-category-dropdown-wrapper"
                                 style="position:relative; display:inline-block; width:100%;">
@@ -164,7 +159,6 @@
                                 </div>
                             </div>
                         </div>
-                        <!-- Kolom Minuman (dropdown overlay, hanya untuk filter internal) -->
                         <div class="menu-category-column">
                             <div class="menu-category-dropdown-wrapper"
                                 style="position:relative; display:inline-block; width:100%;">
@@ -181,52 +175,52 @@
                 </div>
             </div>
 
-                <div class="card">
-                    <h3>Keranjang Pesanan</h3>
-                    <div id="cart-items"><p style="color:#9ca3af; font-size:0.85rem;">Belum ada item dipilih.</p></div>
-                    <div id="cart-food-drink-total" style="display:none; margin-bottom:8px;"></div>
-                    <div id="cart-discount" style="display:none;"></div>
-                    <div class="total-box"><span>Total</span><span id="cart-total">Rp 0</span></div>
+            <div class="card">
+                <h3>Keranjang Pesanan</h3>
+                <div id="cart-items"><p style="color:#9ca3af; font-size:0.85rem;">Belum ada item dipilih.</p></div>
+                <div id="cart-food-drink-total" style="display:none; margin-bottom:8px;"></div>
+                <div id="cart-discount" style="display:none;"></div>
+                <div class="total-box"><span>Total</span><span id="cart-total">Rp 0</span></div>
 
-                    <!-- Offline: input uang diterima & kembalian -->
-                    <div id="cart-offline-section" style="display:flex; flex-direction:column; gap:6px;">
-<div class="price-row">
-<input type="text" inputmode="decimal" id="cash-paid" placeholder="Uang diterima (contoh: 12 = 12.000)"
-    onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" oninput="hitungKembalian()" onblur="hitungKembalian()" />
-<button type="button" onclick="kaliSeribu(document.getElementById('cash-paid'))">×1000</button>
-</div>
-                        <div id="change-display" style="font-size:0.9rem; color:#16a34a; font-weight:600; margin-bottom:10px;"></div>
+                <!-- Offline: input uang diterima & kembalian -->
+                <div id="cart-offline-section" style="display:flex; flex-direction:column; gap:6px;">
+                    <div class="price-row">
+                        <input type="text" inputmode="decimal" id="cash-paid" placeholder="Uang diterima (contoh: 12 = 12.000)"
+                            onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" oninput="hitungKembalian()" onblur="hitungKembalian()" />
+                        <button type="button" onclick="kaliSeribu(document.getElementById('cash-paid'))">×1000</button>
                     </div>
-
-                    <!-- Online: total setelah potongan (admin isi manual, wajib) -->
-                    <div id="cart-online-section" style="display:none; flex-direction:column; gap:2px;">
-                        <div style="font-size:0.75rem; color:#6b7280;">Total Setelah Potongan <span style="color:#dc2626;">*</span></div>
-<div class="price-row">
-<input type="text" inputmode="decimal" id="online-total-setoran" placeholder="Masukkan total setelah potongan (contoh: 15 = 15.000)"
-    onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" oninput="hitungDiskonOnline()" onblur="hitungDiskonOnline()" />
-<button type="button" onclick="kaliSeribu(document.getElementById('online-total-setoran'))">×1000</button>
-</div>
-                        <div id="online-total-setoran-error" style="font-size:0.75rem; color:#dc2626; display:none;">Total setelah potongan wajib diisi</div>
-                        <div id="online-discount-info" style="display:flex; flex-direction:column; gap:0; font-size:0.7rem; color:#6b7280; margin-top:0; display:none;">
-                            <div>potongan :</div>
-                            <div id="online-discount-pct"></div>
-                            <div id="online-discount-amount" style="color:#dc2626;"></div>
-                        </div>
-                    </div>
-
-                    <button class="btn-primary" onclick="simpanTransaksi()">Simpan Transaksi</button>
+                    <div id="change-display" style="font-size:0.9rem; color:#16a34a; font-weight:600; margin-bottom:10px;"></div>
                 </div>
+
+                <!-- Online: total setelah potongan (admin isi manual, wajib) -->
+                <div id="cart-online-section" style="display:none; flex-direction:column; gap:2px;">
+                    <div style="font-size:0.75rem; color:#6b7280;">Total Setelah Potongan <span style="color:#dc2626;">*</span></div>
+                    <div class="price-row">
+                        <input type="text" inputmode="decimal" id="online-total-setoran" placeholder="Masukkan total setelah potongan (contoh: 15 = 15.000)"
+                            onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" oninput="hitungDiskonOnline()" onblur="hitungDiskonOnline()" />
+                        <button type="button" onclick="kaliSeribu(document.getElementById('online-total-setoran'))">×1000</button>
+                    </div>
+                    <div id="online-total-setoran-error" style="font-size:0.75rem; color:#dc2626; display:none;">Total setelah potongan wajib diisi</div>
+                    <div id="online-discount-info" style="display:none; flex-direction:column; gap:0; font-size:0.7rem; color:#6b7280; margin-top:0;">
+                        <div>potongan :</div>
+                        <div id="online-discount-pct"></div>
+                        <div id="online-discount-amount" style="color:#dc2626;"></div>
+                    </div>
+                </div>
+
+                <button class="btn-primary" onclick="simpanTransaksi()">Simpan Transaksi</button>
+            </div>
         </div>
 
         <!-- TAB 2: REKAP & EXPORT -->
         <div id="tab-rekap" class="tab-content">
             <div class="card">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
                     <h3 style="margin:0;">Laporan Penjualan</h3>
                     <div style="display:flex; gap:8px; align-items:center;">
                         <input type="date" id="filter-date" style="width:auto; margin:0; padding:6px 10px;"
                             onchange="renderLaporan()" />
-                        <select id="filter-channel" style="width:auto; padding:6px 10px; border:1px solid #d1d5db; border-radius:6px;"
+                        <select id="filter-channel" style="width:auto; margin:0; padding:6px 10px; border:1px solid #d1d5db; border-radius:6px;"
                             onchange="renderLaporan()">
                             <option value="all">Semua (Offline + Online)</option>
                             <option value="Offline">Hanya Offline</option>
@@ -264,16 +258,16 @@
                 
                 <!-- Checkbox Varian -->
                 <div style="margin-bottom:10px; display:flex; align-items:center; gap:8px;">
-                    <input type="checkbox" id="new-menu-has-variant" onchange="toggleVariantFields('main')" style="width:18px; height:18px; accent-color:#ea580c;" />
+                    <input type="checkbox" id="new-menu-has-variant" onchange="toggleVariantFields('main')" style="width:18px; height:18px; accent-color:#ea580c; margin:0;" />
                     <label for="new-menu-has-variant" style="font-size:0.9rem; font-weight:600; color:#374151; cursor:pointer;">Varian</label>
                     <span style="font-size:0.75rem; color:#6b7280;">Centang untuk menambah varian (misal: Pedas, Manis, dll)</span>
                 </div>
 
                 <!-- Default Price (shown when no variant) -->
                 <div id="new-menu-price-wrapper" class="price-row">
-                    <input type="text" inputmode="decimal" id="new-menu-price" placeholder="Harga Default (contoh: 12 = 12.000)" onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
-<button type="button" onclick="kaliSeribu(document.getElementById('new-menu-price'))">×1000</button>
-</div>
+                    <input type="text" inputmode="decimal" id="new-menu-price" placeholder="Harga Default / Offline (contoh: 12 = 12.000)" onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
+                    <button type="button" onclick="kaliSeribu(document.getElementById('new-menu-price'))">×1000</button>
+                </div>
 
                 <!-- Variant Fields (shown when variant checked) -->
                 <div id="new-menu-variants-wrapper" style="display:none; margin-top:8px;">
@@ -284,18 +278,18 @@
                     </button>
                 </div>
 
-                <!-- Bar Diskon: tombol Diskon + dan tombol mata (👁) di sebelah kanan -->
+                <!-- Bar Diskon -->
                 <div class="diskon-bar" style="display:flex; align-items:center; gap:8px; margin:12px 0; padding:10px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:10px;">
                     <button type="button" id="btn-diskon-add" onclick="openMenuMultiPopup('Makanan', 'diskon')" style="flex:1; padding:10px 14px; background:#ea580c; color:#fff; border:none; border-radius:8px; font-weight:700; font-size:0.95rem; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
                         Diskon <span style="font-size:1.15rem;">+</span>
                     </button>
-                    <button type="button" id="btn-diskon-eye" onclick="toggleDiskonView('main')" style="width:44px; height:44px; background:#d97706; color:#fff; border:none; border-radius:8px; font-size:1.4rem; display:flex; align-items:center; justify-content:center; cursor:pointer; display:none;" title="Lihat item diskon">
+                    <button type="button" id="btn-diskon-eye" onclick="toggleDiskonView('main')" style="width:44px; height:44px; background:#d97706; color:#fff; border:none; border-radius:8px; font-size:1.4rem; display:none; align-items:center; justify-content:center; cursor:pointer;" title="Lihat item diskon">
                         👁️
                     </button>
                     <span id="diskon-count" style="font-size:0.8rem; color:#92400e; font-weight:600; margin-left:auto;">0 item</span>
                 </div>
 
-                <!-- Nominal Diskon per Item (muncul hanya setelah ada item target diskon) -->
+                <!-- Nominal Diskon per Item -->
                 <div id="diskon-amount-wrapper" style="display:none; margin-top:8px;">
                     <div style="font-size:0.75rem; color:#6b7280; margin-bottom:4px;">Nominal Diskon per Item</div>
                     <div class="price-row">
@@ -319,34 +313,72 @@
             <div id="menu-list-manage"></div>
         </div>
 
-        <!-- TAB 4: PELANGGAN -->
-        <div id="tab-pelanggan" class="tab-content">
-            <div class="card">
-                <h3>Data Pelanggan</h3>
-                <input type="text" id="new-customer-name" placeholder="Nama Pelanggan" />
-                <button class="btn-primary" onclick="tambahPelanggan()">+ Tambah Pelanggan</button>
-                <div id="customer-list" style="margin-top:12px;"></div>
-            </div>
-        </div>
-
-        <!-- TAB 5: HARGA -->
+        <!-- TAB 4: HARGA (GABUNGAN PELANGGAN & HARGA ONLINE) -->
         <div id="tab-harga" class="tab-content">
-            <div class="card">
-                <h3>Edit Harga per Pelanggan</h3>
-                <button onclick="switchTab('pelanggan')" style="width:auto; padding:8px 14px; font-size:0.9rem; margin-bottom:10px; background:#6b7280; color:white; border:none; border-radius:6px; cursor:pointer;">← Kembali ke Pelanggan</button>
-                <div id="price-customer-container" style="margin-bottom:10px;">
-                    <select id="price-customer-select" onchange="renderPriceList()">
-                        <option value="">-- Pilih Pelanggan --</option>
-                    </select>
-                    <span id="price-customer-label" style="display:none; font-weight:600; color:#166534; font-size:1rem; margin-bottom:10px; display:block;">Pelanggan: <span id="price-customer-label-name"></span></span>
+            <!-- Sub-tab switcher (muncul saat Mode Offline, disembunyikan saat Mode Online) -->
+            <div id="harga-subtab-bar" style="display:flex; gap:8px; margin-bottom:12px;">
+                <button type="button" id="subbtn-harga-pelanggan" class="main-filter-btn active" onclick="switchHargaSubtab('pelanggan')">
+                    👥 Pelanggan & Harga
+                </button>
+                <button type="button" id="subbtn-harga-online" class="main-filter-btn" onclick="switchHargaSubtab('online')">
+                    🌐 Harga Online
+                </button>
+            </div>
+
+            <!-- BAGIAN 1: DATA PELANGGAN & UBAH HARGA PELANGGAN (Khusus Mode Offline) -->
+            <div id="harga-section-pelanggan">
+                <!-- View: Daftar Pelanggan -->
+                <div id="customer-list-view">
+                    <div class="card">
+                        <h3>Data Pelanggan</h3>
+                        <input type="text" id="new-customer-name" placeholder="Nama Pelanggan" />
+                        <button class="btn-primary" onclick="tambahPelanggan()">+ Tambah Pelanggan</button>
+                        <p style="font-size:0.78rem; color:#6b7280; margin:12px 0 8px 0;">Klik nama pelanggan di bawah untuk mengatur harga khususnya:</p>
+                        <div id="customer-list"></div>
+                    </div>
                 </div>
-                <div id="price-list" style="margin-top:12px;"></div>
-                <p style="font-size:0.8rem; color:#6b7280; margin-top:8px;">Kosongkan input untuk menggunakan harga
-                    default.</p>
+
+                <!-- View: Edit Harga Pelanggan (halaman terpisah) -->
+                <div id="customer-price-editor-view" style="display:none;">
+                    <div class="card">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                            <h3 style="margin:0;">Harga: <span id="price-customer-label-name" style="color:#16a34a;"></span></h3>
+                            <button type="button" onclick="tutupEditorHargaPelanggan()" style="padding:6px 10px; font-size:0.8rem; background:#f3f4f6; color:#374151;">← Kembali</button>
+                        </div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
+                            <button type="button" class="subcat-chip active" id="pc-filter-all" onclick="setPriceCustomerCat('all', this)">Semua</button>
+                            <button type="button" class="subcat-chip" id="pc-filter-makanan" onclick="setPriceCustomerCat('Makanan', this)">Makanan</button>
+                            <button type="button" class="subcat-chip" id="pc-filter-minuman" onclick="setPriceCustomerCat('Minuman', this)">Minuman</button>
+                        </div>
+                        <div id="pc-subcat-filters" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;"></div>
+                        <div id="price-list"></div>
+                        <p style="font-size:0.8rem; color:#6b7280; margin-top:8px; margin-bottom:0;">Kosongkan input untuk menggunakan harga default.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BAGIAN 2: ATUR HARGA ONLINE MASSAL (Tampil di Mode Offline maupun Online) -->
+            <div id="harga-section-online" style="display:none;">
+                <div class="card">
+                    <h3 style="margin-bottom:6px;">Atur Harga Pesanan Online</h3>
+                    <p style="font-size:0.78rem; color:#6b7280; margin-top:0; margin-bottom:12px;">
+                        Secara default harga Online sama dengan Harga Offline. Ubah angka di bawah jika harga pesanan online berbeda (tidak mengubah harga offline).
+                    </p>
+
+                    <input type="text" id="bulk-price-search" placeholder="Cari nama menu..." oninput="renderBulkOnlinePriceList()" style="margin-bottom:8px;" />
+                    <div style="display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap;">
+                        <button type="button" class="subcat-chip active" id="bp-filter-all" onclick="setBulkPriceCat('all', this)">Semua</button>
+                        <button type="button" class="subcat-chip" id="bp-filter-makanan" onclick="setBulkPriceCat('Makanan', this)">Makanan</button>
+                        <button type="button" class="subcat-chip" id="bp-filter-minuman" onclick="setBulkPriceCat('Minuman', this)">Minuman</button>
+                    </div>
+                    <div id="bp-subcat-filters" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;"></div>
+
+                    <div id="bulk-online-price-list" style="display:flex; flex-direction:column; gap:8px; max-height:55vh; overflow-y:auto; padding-right:2px;"></div>
+                </div>
             </div>
         </div>
 
-        <!-- TAB 6: APLIKASI DELIVERY -->
+        <!-- TAB 5: APLIKASI DELIVERY -->
         <div id="tab-aplikasi" class="tab-content">
             <div class="card">
                 <h3>Daftar Aplikasi Delivery</h3>
@@ -357,7 +389,7 @@
             </div>
         </div>
 
-        <!-- TAB 7: KATEGORI MENU -->
+        <!-- TAB 6: KATEGORI MENU -->
         <div id="tab-kategori" class="tab-content">
             <div class="card">
                 <h3>Tambah Kategori Menu</h3>
@@ -389,98 +421,101 @@
 
         <!-- Floating Edit Kategori Popup -->
         <div id="kategori-edit-popup" class="popup-overlay popup-hidden" onclick="closeKategoriEditPopup()">
-        <div class="popup-box" onclick="event.stopPropagation()">
-            <div class="popup-title">Edit Kategori</div>
-            <div class="popup-body">
-                <input type="hidden" id="kategori-edit-doc-id" />
-                <div style="margin-bottom:10px;">
-                    <div style="font-size:0.75rem;color:#6b7280;margin-bottom:4px;">Nama Kategori</div>
-                    <input type="text" id="kategori-edit-nama" placeholder="Nama kategori" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;" />
-                </div>
-                <div style="margin-bottom:12px;">
-                    <div style="font-size:0.75rem;color:#6b7280;margin-bottom:4px;">Grup</div>
-                    <select id="kategori-edit-grup" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;">
-                        <option value="Makanan">Makanan</option>
-                        <option value="Minuman">Minuman</option>
-                    </select>
-                </div>
-            </div>
-            <div class="popup-actions">
-                <button onclick="closeKategoriEditPopup()">Batal</button>
-                <button class="btn-simpan" onclick="simpanEditKategori()">Simpan</button>
-            </div>
-        </div>
-        </div>
-
-<!-- Floating Edit Menu Popup -->
-    <div id="menu-edit-popup" class="popup-overlay popup-hidden" onclick="closeMenuEditPopup()">
-        <div class="popup-box" onclick="event.stopPropagation()">
-            <div class="popup-title">Edit Menu</div>
-            <div class="popup-body">
-                <input type="hidden" id="menu-edit-id" />
-                <div style="margin-bottom:10px;">
-                    <div style="font-size:0.75rem;color:#6b7280;margin-bottom:4px;">Nama Menu</div>
-                    <input type="text" id="menu-edit-nama" placeholder="Nama menu" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;" />
-                </div>
-                <div style="margin-bottom:10px;">
-                    <div style="font-size:0.75rem;color:#6b7280;margin-bottom:4px;">Kategori</div>
-                    <select id="menu-edit-category" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;"></select>
-                </div>
-                
-                <!-- Checkbox Varian (Edit) -->
-                <div style="margin-bottom:10px; display:flex; align-items:center; gap:8px;">
-                    <input type="checkbox" id="menu-edit-has-variant" onchange="toggleVariantFields('edit')" style="width:18px; height:18px; accent-color:#ea580c;" />
-                    <label for="menu-edit-has-variant" style="font-size:0.9rem; font-weight:600; color:#374151; cursor:pointer;">Varian</label>
-                    <span style="font-size:0.75rem; color:#6b7280;">Centang untuk menambah varian (misal: Pedas, Manis, dll)</span>
-                </div>
-
-                <!-- Default Price (shown when no variant) -->
-                <div id="menu-edit-price-wrapper" style="margin-bottom:12px;">
-                    <div style="font-size:0.75rem;color:#6b7280;margin-bottom:4px;">Harga Default</div>
-                    <input type="text" inputmode="decimal" id="menu-edit-harga" placeholder="Harga default" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;" onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
-<button type="button" onclick="kaliSeribu(document.getElementById('menu-edit-harga'))">×1000</button>
-</div>
-
-                <!-- Variant Fields (shown when variant checked) -->
-                <div id="menu-edit-variants-wrapper" style="display:none; margin-top:8px;">
-                    <div style="font-size:0.75rem; color:#6b7280; margin-bottom:8px; font-weight:600;">Daftar Varian</div>
-                    <div id="menu-edit-variants-container"></div>
-                    <button type="button" onclick="addVariantField('edit')" style="margin-top:8px; padding:8px 12px; background:#e5e7eb; color:#374151; border:none; border-radius:6px; font-size:0.85rem; cursor:pointer; display:flex; align-items:center; gap:6px;">
-                        <span style="font-size:1rem;">+</span> Tambah Varian
-                    </button>
-                </div>
-
-                <!-- Bar Diskon (Edit Menu) -->
-                <div class="diskon-bar" style="display:flex; align-items:center; gap:8px; margin:12px 0; padding:10px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:10px;">
-                    <button type="button" id="btn-diskon-add-edit" onclick="openMenuMultiPopup('Makanan', 'diskon')" style="flex:1; padding:10px 14px; background:#ea580c; color:#fff; border:none; border-radius:8px; font-weight:700; font-size:0.95rem; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
-                        Diskon <span style="font-size:1.15rem;">+</span>
-                    </button>
-                    <button type="button" id="btn-diskon-eye-edit" onclick="toggleDiskonView('edit')" style="width:44px; height:44px; background:#d97706; color:#fff; border:none; border-radius:8px; font-size:1.4rem; display:flex; align-items:center; justify-content:center; cursor:pointer; display:none;" title="Lihat item diskon">
-                        👁️
-                    </button>
-                    <span id="diskon-count-edit" style="font-size:0.8rem; color:#92400e; font-weight:600; margin-left:auto;">0 item</span>
-                </div>
-
-                <!-- Nominal Diskon per Item (Edit Menu) -->
-                <div id="diskon-amount-wrapper-edit" style="display:none; margin-top:8px;">
-                    <div style="font-size:0.75rem; color:#6b7280; margin-bottom:4px;">Nominal Diskon per Item</div>
-                    <div class="price-row">
-                        <input type="text" inputmode="decimal" id="diskon-amount-edit" placeholder="Contoh: 2 = 2.000" onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
-                        <button type="button" onclick="kaliSeribu(document.getElementById('diskon-amount-edit'))">×1000</button>
+            <div class="popup-box" onclick="event.stopPropagation()">
+                <div class="popup-title">Edit Kategori</div>
+                <div class="popup-body">
+                    <input type="hidden" id="kategori-edit-doc-id" />
+                    <div style="margin-bottom:10px;">
+                        <div style="font-size:0.75rem;color:#6b7280;margin-bottom:4px;">Nama Kategori</div>
+                        <input type="text" id="kategori-edit-nama" placeholder="Nama kategori" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;" />
+                    </div>
+                    <div style="margin-bottom:12px;">
+                        <div style="font-size:0.75rem;color:#6b7280;margin-bottom:4px;">Grup</div>
+                        <select id="kategori-edit-grup" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;">
+                            <option value="Makanan">Makanan</option>
+                            <option value="Minuman">Minuman</option>
+                        </select>
                     </div>
                 </div>
-
-                <div id="diskon-panel-edit" style="display:none; margin-top:8px; padding:10px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:10px; max-height:260px; overflow-y:auto;">
-                    <div style="font-size:0.75rem; color:#6b7280; margin-bottom:6px; font-weight:600;">Item Diskon (target yang akan dikurangi harganya)</div>
-                    <div id="diskon-items-list-edit"></div>
-                    <div style="margin-top:10px; display:flex; gap:8px;">
-                        <button type="button" onclick="hapusSemuaDiskonEdit()" style="flex:1; padding:8px; background:#fee2e2; color:#dc2626; border:none; border-radius:6px; font-size:0.85rem; cursor:pointer;">Hapus Semua</button>
-                    </div>
+                <div class="popup-actions">
+                    <button onclick="closeKategoriEditPopup()">Batal</button>
+                    <button class="btn-simpan" onclick="simpanEditKategori()">Simpan</button>
                 </div>
             </div>
-            <div class="popup-actions" style="margin-top:12px;">
-                <button onclick="closeMenuEditPopup()">Batal</button>
-                <button class="btn-simpan" onclick="simpanEditMenu()">Simpan</button>
+        </div>
+
+        <!-- Floating Edit Menu Popup -->
+        <div id="menu-edit-popup" class="popup-overlay popup-hidden" onclick="closeMenuEditPopup()">
+            <div class="popup-box" onclick="event.stopPropagation()">
+                <div class="popup-title">Edit Menu</div>
+                <div class="popup-body">
+                    <input type="hidden" id="menu-edit-id" />
+                    <div style="margin-bottom:10px;">
+                        <div style="font-size:0.75rem;color:#6b7280;margin-bottom:4px;">Nama Menu</div>
+                        <input type="text" id="menu-edit-nama" placeholder="Nama menu" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;" />
+                    </div>
+                    <div style="margin-bottom:10px;">
+                        <div style="font-size:0.75rem;color:#6b7280;margin-bottom:4px;">Kategori</div>
+                        <select id="menu-edit-category" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;"></select>
+                    </div>
+                    
+                    <!-- Checkbox Varian (Edit) -->
+                    <div style="margin-bottom:10px; display:flex; align-items:center; gap:8px;">
+                        <input type="checkbox" id="menu-edit-has-variant" onchange="toggleVariantFields('edit')" style="width:18px; height:18px; accent-color:#ea580c; margin:0;" />
+                        <label for="menu-edit-has-variant" style="font-size:0.9rem; font-weight:600; color:#374151; cursor:pointer;">Varian</label>
+                        <span style="font-size:0.75rem; color:#6b7280;">Centang untuk menambah varian</span>
+                    </div>
+
+                    <!-- Default Price (shown when no variant) -->
+                    <div id="menu-edit-price-wrapper" style="margin-bottom:12px;">
+                        <div style="font-size:0.75rem;color:#6b7280;margin-bottom:4px;">Harga Default / Offline</div>
+                        <div class="price-row">
+                            <input type="text" inputmode="decimal" id="menu-edit-harga" placeholder="Harga default" onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
+                            <button type="button" onclick="kaliSeribu(document.getElementById('menu-edit-harga'))">×1000</button>
+                        </div>
+                    </div>
+
+                    <!-- Variant Fields (shown when variant checked) -->
+                    <div id="menu-edit-variants-wrapper" style="display:none; margin-top:8px;">
+                        <div style="font-size:0.75rem; color:#6b7280; margin-bottom:8px; font-weight:600;">Daftar Varian</div>
+                        <div id="menu-edit-variants-container"></div>
+                        <button type="button" onclick="addVariantField('edit')" style="margin-top:8px; padding:8px 12px; background:#e5e7eb; color:#374151; border:none; border-radius:6px; font-size:0.85rem; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                            <span style="font-size:1rem;">+</span> Tambah Varian
+                        </button>
+                    </div>
+
+                    <!-- Bar Diskon (Edit Menu) -->
+                    <div class="diskon-bar" style="display:flex; align-items:center; gap:8px; margin:12px 0; padding:10px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:10px;">
+                        <button type="button" id="btn-diskon-add-edit" onclick="openMenuMultiPopup('Makanan', 'diskon')" style="flex:1; padding:10px 14px; background:#ea580c; color:#fff; border:none; border-radius:8px; font-weight:700; font-size:0.95rem; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
+                            Diskon <span style="font-size:1.15rem;">+</span>
+                        </button>
+                        <button type="button" id="btn-diskon-eye-edit" onclick="toggleDiskonView('edit')" style="width:44px; height:44px; background:#d97706; color:#fff; border:none; border-radius:8px; font-size:1.4rem; display:none; align-items:center; justify-content:center; cursor:pointer;" title="Lihat item diskon">
+                            👁️
+                        </button>
+                        <span id="diskon-count-edit" style="font-size:0.8rem; color:#92400e; font-weight:600; margin-left:auto;">0 item</span>
+                    </div>
+
+                    <!-- Nominal Diskon per Item (Edit Menu) -->
+                    <div id="diskon-amount-wrapper-edit" style="display:none; margin-top:8px;">
+                        <div style="font-size:0.75rem; color:#6b7280; margin-bottom:4px;">Nominal Diskon per Item</div>
+                        <div class="price-row">
+                            <input type="text" inputmode="decimal" id="diskon-amount-edit" placeholder="Contoh: 2 = 2.000" onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
+                            <button type="button" onclick="kaliSeribu(document.getElementById('diskon-amount-edit'))">×1000</button>
+                        </div>
+                    </div>
+
+                    <div id="diskon-panel-edit" style="display:none; margin-top:8px; padding:10px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:10px; max-height:260px; overflow-y:auto;">
+                        <div style="font-size:0.75rem; color:#6b7280; margin-bottom:6px; font-weight:600;">Item Diskon (target yang akan dikurangi harganya)</div>
+                        <div id="diskon-items-list-edit"></div>
+                        <div style="margin-top:10px; display:flex; gap:8px;">
+                            <button type="button" onclick="hapusSemuaDiskonEdit()" style="flex:1; padding:8px; background:#fee2e2; color:#dc2626; border:none; border-radius:6px; font-size:0.85rem; cursor:pointer;">Hapus Semua</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="popup-actions" style="margin-top:12px;">
+                    <button onclick="closeMenuEditPopup()">Batal</button>
+                    <button class="btn-simpan" onclick="simpanEditMenu()">Simpan</button>
+                </div>
             </div>
         </div>
     </div>
@@ -490,20 +525,20 @@
         <button class="active" onclick="switchTab('kasir', this)"><span>🧾</span>Kasir</button>
         <button onclick="switchTab('rekap', this)"><span>📊</span>Rekap</button>
         <button onclick="switchTab('menu', this)"><span>🍔</span>Menu</button>
-        <button onclick="switchTab('pelanggan', this)" id="btn-pelanggan"><span>👥</span>Pelanggan</button>
         <button onclick="switchTab('harga', this)" id="btn-harga"><span>💰</span>Harga</button>
-    <button onclick="switchTab('aplikasi', this)" id="btn-aplikasi"><span>📱</span>Aplikasi</button>
-</nav>
+        <button onclick="switchTab('aplikasi', this)" id="btn-aplikasi"><span>📱</span>Aplikasi</button>
+    </nav>
 
-<div id="edit-price-popup" class="popup-overlay" style="display:none;" onclick="closeEditPrice()">
-            <div class="popup-box" onclick="event.stopPropagation()">
+    <!-- Popup Edit Harga (untuk keranjang & harga pelanggan) -->
+    <div id="edit-price-popup" class="popup-overlay" style="display:none;" onclick="closeEditPrice()">
+        <div class="popup-box" onclick="event.stopPropagation()">
             <div class="popup-title">Edit Harga</div>
             <div class="popup-body">
-            <div id="edit-price-langganan-label" style="font-size:0.8rem; color:#6b7280; margin-bottom:8px;"></div>
-            <div class="price-row">
-              <input type="text" inputmode="decimal" id="edit-price-input" placeholder="Masukkan harga baru (contoh: 12 = 12.000)" autofocus onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
-<button type="button" onclick="kaliSeribu(document.getElementById('edit-price-input'))">×1000</button>
-</div>
+                <div id="edit-price-langganan-label" style="font-size:0.8rem; color:#6b7280; margin-bottom:8px;"></div>
+                <div class="price-row">
+                    <input type="text" inputmode="decimal" id="edit-price-input" placeholder="Masukkan harga baru (contoh: 12 = 12.000)" autofocus onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
+                    <button type="button" onclick="kaliSeribu(document.getElementById('edit-price-input'))">×1000</button>
+                </div>
             </div>
             <div class="popup-actions">
                 <button onclick="closeEditPrice()">Batal</button>
@@ -512,49 +547,44 @@
         </div>
     </div>
 
-<div id="popup-backdrop" class="popup-backdrop" style="display:none;" onclick="closeEditPrice()"></div>
+    <div id="popup-backdrop" class="popup-backdrop" style="display:none;" onclick="closeEditPrice()"></div>
 
-    <!-- Multi-select Menu Popup: buka langsung ke daftar semua menu, filter sub kategori tersedia -->
+    <!-- Multi-select Menu Popup -->
     <div id="menu-multi-popup" class="popup-overlay popup-hidden" onclick="closeMenuMultiPopup()">
         <div class="popup-box" onclick="event.stopPropagation()">
-    <div class="popup-title">Pilih Menu</div>
-    <div class="popup-body" style="display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;">
-
-    <!-- Filter utama Makanan / Minuman -->
-            <div id="menu-multi-step-main" style="margin-bottom:10px;flex-shrink:0;">
-                <div style="font-size:0.75rem;color:#6b7280;margin-bottom:8px;">Jenis Utama</div>
-                <div style="display:flex;gap:8px;">
-                    <button type="button" class="main-filter-btn active" onclick="setMenuMultiGroup('Makanan', this)">🍔 Makanan</button>
-                    <button type="button" class="main-filter-btn" onclick="setMenuMultiGroup('Minuman', this)">🥤 Minuman</button>
+            <div class="popup-title">Pilih Menu</div>
+            <div class="popup-body" style="display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;">
+                <div id="menu-multi-step-main" style="margin-bottom:10px;flex-shrink:0;">
+                    <div style="font-size:0.75rem;color:#6b7280;margin-bottom:8px;">Jenis Utama</div>
+                    <div style="display:flex;gap:8px;">
+                        <button type="button" class="main-filter-btn active" onclick="setMenuMultiGroup('Makanan', this)">🍔 Makanan</button>
+                        <button type="button" class="main-filter-btn" onclick="setMenuMultiGroup('Minuman', this)">🥤 Minuman</button>
+                    </div>
                 </div>
-            </div>
 
-            <!-- Filter sub kategori (jenis dari input admin), "Semua" = tampilkan semua -->
-            <div id="menu-multi-step-subcat" style="margin-bottom:10px;flex-shrink:0;">
-                <div style="font-size:0.75rem;color:#6b7280;margin-bottom:6px;">Filter Jenis Kategori</div>
-                <div id="menu-multi-subcat-filters" style="display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding-bottom:6px;"></div>
-                <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:0.85rem;cursor:pointer;">
-                    <input type="checkbox" id="menu-multi-select-all" onchange="toggleSelectAllMulti()" style="width:16px;height:16px;" />
-                    <span>Pilih semua yang tampil</span>
-                </label>
-            </div>
+                <div id="menu-multi-step-subcat" style="margin-bottom:10px;flex-shrink:0;">
+                    <div style="font-size:0.75rem;color:#6b7280;margin-bottom:6px;">Filter Jenis Kategori</div>
+                    <div id="menu-multi-subcat-filters" style="display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding-bottom:6px;"></div>
+                    <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:0.85rem;cursor:pointer;">
+                        <input type="checkbox" id="menu-multi-select-all" onchange="toggleSelectAllMulti()" style="width:16px;height:16px;margin:0;" />
+                        <span>Pilih semua yang tampil</span>
+                    </label>
+                </div>
 
-            <!-- Search bar (tetap di atas, tidak scroll) -->
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-shrink:0;">
-                <input type="text" id="menu-multi-search" placeholder="Cari nama menu..." oninput="renderMenuMultiList()"
-                    style="flex:1;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;" />
-            </div>
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-shrink:0;">
+                    <input type="text" id="menu-multi-search" placeholder="Cari nama menu..." oninput="renderMenuMultiList()"
+                        style="flex:1;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;margin:0;" />
+                </div>
 
-            <!-- Daftar item multi-pilihan (area scroll) -->
-            <div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;">
-                <div id="menu-multi-items" style="border:1px solid #e5e7eb;border-radius:8px;min-height:0;"></div>
-            </div>
+                <div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;">
+                    <div id="menu-multi-items" style="border:1px solid #e5e7eb;border-radius:8px;min-height:0;"></div>
+                </div>
 
-            <div id="menu-multi-count" style="font-size:0.75rem;color:#6b7280;margin-top:6px;flex-shrink:0;"></div>
+                <div id="menu-multi-count" style="font-size:0.75rem;color:#6b7280;margin-top:6px;flex-shrink:0;"></div>
             </div>
             <div class="popup-actions" style="margin-top:12px;">
                 <button onclick="closeMenuMultiPopup()">Batal</button>
-                <button class="btn-simpan" id="menu-multi-add-btn" onclick="addMultiToCart()">Tambah Diskon</button>
+                <button class="btn-simpan" id="menu-multi-add-btn" onclick="addMultiToCart()">Tambah ke Keranjang</button>
             </div>
         </div>
     </div>
@@ -562,34 +592,28 @@
     <!-- Variant Selector Popup -->
     <div id="variant-selector-popup" class="popup-overlay popup-hidden" onclick="closeVariantSelector()">
         <div class="popup-box" onclick="event.stopPropagation()">
-        <div class="popup-title">Pilih Varian</div>
-        <div class="popup-body">
-        <div id="variant-selector-menu-name" style="font-weight:600; color:#374151; margin-bottom:12px; font-size:1rem;"></div>
-        <div id="variant-selector-list" style="max-height:300px; overflow-y:auto;"></div>
-        </div>
-        <div class="popup-actions" style="margin-top:12px;">
-            <button onclick="closeVariantSelector()">Batal</button>
-        </div>
+            <div class="popup-title">Pilih Varian</div>
+            <div class="popup-body">
+                <div id="variant-selector-menu-name" style="font-weight:600; color:#374151; margin-bottom:12px; font-size:1rem;"></div>
+                <div id="variant-selector-list" style="max-height:300px; overflow-y:auto;"></div>
+            </div>
+            <div class="popup-actions" style="margin-top:12px;">
+                <button onclick="closeVariantSelector()">Batal</button>
+            </div>
         </div>
     </div>
 
     <!-- Modal Detail Diskon Keranjang -->
     <div id="cart-discount-modal" class="popup-overlay" style="display:none;" onclick="closeCartDiscountDetail()">
         <div class="popup-box" onclick="event.stopPropagation()">
-        <div class="popup-title">Detail Diskon</div>
-        <div class="popup-body">
-        <div id="cart-discount-detail-body"></div>
+            <div class="popup-title">Detail Diskon</div>
+            <div class="popup-body">
+                <div id="cart-discount-detail-body"></div>
+            </div>
         </div>
     </div>
-    </div>
-    <script type="module" src="script.js?v=202612011628"></script>
-    <script>
-        // if ("serviceWorker" in navigator) {
-        //     window.addEventListener("load", () => {
-        //         navigator.serviceWorker.register("./sw.js");
-        //     });
-        // }
-    </script>
+
+    <script type="module" src="script.js"></script>
 </body>
 
 </html>

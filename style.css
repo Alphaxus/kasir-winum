@@ -227,17 +227,6 @@ button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; tr
   z-index: 1;
 }
 
-.menu-category-logo {
-  font-size: 1.5rem;
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #f3f4f6;
-  border-radius: 10px;
-}
-
 .menu-category-title {
   font-weight: 700;
   font-size: 0.95rem;
@@ -302,6 +291,7 @@ button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; tr
 .tx-item { padding: 10px 0; border-bottom: 1px solid #f3f4f6; font-size: 0.85rem; }
 .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.72rem; font-weight: 600; }
 .badge-Offline { background: #e0e7ff; color: #3730a3; }
+.badge-Online { background: #dcfce7; color: #166534; }
 .badge-GrabFood { background: #dcfce7; color: #166534; }
 .badge-GoFood { background: #fee2e2; color: #991b1b; }
 
@@ -411,65 +401,6 @@ button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; tr
   border-radius: 6px;
   font-size: 0.85rem;
 }
-.price-save-btn {
-  position: absolute;
-  right: 2px;
-  top: 3px;
-  bottom: 3px;
-  width: 32px;
-  background: #16a34a;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2;
-}
-.price-save-btn:hover {
-  background: #15803d;
-}
-.price-save-btn:disabled {
-  background: #9ca3af;
-  cursor: not-allowed;
-}
-
-/* Override global input padding for custom price input */
-.custom-price-input {
-  width: 100% !important;
-  padding: 0 34px 0 10px !important;
-  height: 36px !important;
-  box-sizing: border-box !important;
-}
-
-.price-save-btn {
-  position: absolute;
-  right: 2px;
-  top: 2px;
-  bottom: 2px;
-  width: 32px;
-  background: #16a34a;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2;
-}
-.price-save-btn:hover {
-  background: #15803d;
-}
-.price-save-btn:disabled {
-  background: #9ca3af;
-  cursor: not-allowed;
-}
 
 /* Cart item with customer price badge */
 .cart-customer-badge {
@@ -480,67 +411,14 @@ button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; tr
   border-radius: 4px;
   margin-left: 6px;
 }
-/* Wrapper tombol Online agar submenu bisa muncul tepat di bawahnya */
-.channel-dropdown-wrapper {
-  position: relative;
-  display: inline-block;
-}
 
-/* Kotak pilihan GoFood / GrabFood */
-.submenu {
-  display: none;                     /* default disembunyikan */
-  position: absolute;
-  top: 100%;                         /* tepat di bawah tombol */
-  left: 0;
-  right: 0;
-  background: white;
-  border: 2px solid #e5e7eb;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-  z-index: 50;
-  margin-top: 4px;
-}
-
-/* Muncul saat memiliki class .open */
-.submenu.open {
-  display: block;
-}
-
-/* Tombol di dalam submenu */
-.submenu-btn {
-  width: 100%;
-  text-align: left;
-  padding: 10px 12px;
-  border: none;
-  border-bottom: 1px solid #f3f4f6;
-  background: white;
-  font-size: 0.85rem;
-  color: #4b5563;
-  cursor: pointer;
-}
-.submenu-btn:last-child {
-  border-bottom: none;
-}
-.submenu-btn:hover {
-  background: #f9fafb;
-}
-.submenu-btn.active {
-  border-color: #ea580c;
-  background: #fff7ed;
-  color: #ea580c;
-}
-/* HP / Sidebar: agar wrapper tombol Online lebar penuh dan submenu muncul di bawah */
-@media (max-width: 767px) {
-  .channel-dropdown-wrapper {
-    width: 100%;
-    display: block;
-  }
-
-  .submenu {
-    left: 0;
-    right: 0;
-    width: 100%;
-  }
+.edit-price-btn {
+  margin-left: 6px;
+  padding: 2px 6px;
+  font-size: 0.7rem;
+  background: #fef3c7;
+  color: #92400e;
+  border-radius: 4px;
 }
 
 .popup-overlay {
@@ -664,7 +542,6 @@ nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-t
 nav button { background: none; color: #6b7280; font-size: 0.75rem; display: flex; flex-direction: column; align-items: center; gap: 3px; }
 nav button.active { color: #ea580c; }
 nav span { font-size: 1.2rem; }
-#btn-harga { display: none !important; }
 
 /* Online Cashier View Styles */
 #online-customer-id {
@@ -692,7 +569,7 @@ nav span { font-size: 1.2rem; }
   font-size: 0.9rem;
 }
 
-/* Delivery App badge in laporan */
+/* Chip & Filter Buttons */
 .subcat-chip {
   padding: 4px 10px;
   border: 1px solid #d1d5db;
@@ -732,7 +609,7 @@ nav span { font-size: 1.2rem; }
   border-radius: 8px;
 }
 
-/* Variant dropdown di kasir: floating overlay (seperti semula) */
+/* Variant dropdown di kasir: floating overlay */
 .variant-dropdown-wrapper {
   position: relative !important;
   display: inline-block !important;
