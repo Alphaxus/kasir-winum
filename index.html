@@ -25,6 +25,8 @@
         <div class="channel-group vertical">
             <button class="channel-btn active" onclick="setChannelView('Offline', this)">🏪 Offline</button>
             <button class="channel-btn" onclick="setChannelView('Online', this)">🟢 Online</button>
+            <button class="channel-btn" onclick="switchTab('aplikasi')">📱 Aplikasi</button>
+            <button class="channel-btn" onclick="switchTab('pengeluaran', this)">💸 Pengeluaran</button>
             <button class="channel-btn" onclick="openQuickMenuForm()">🏷️ Kategori Menu</button>
         </div>
     </div>
@@ -180,7 +182,7 @@
                 <div id="cart-items"><p style="color:#9ca3af; font-size:0.85rem;">Belum ada item dipilih.</p></div>
                 <div id="cart-food-drink-total" style="display:none; margin-bottom:8px;"></div>
                 <div id="cart-discount" style="display:none;"></div>
-                <div class="total-box"><span>Total</span><span id="cart-total">Rp 0</span></div>
+                <div class="total-box"><span>Total</span><div style="display:flex;align-items:center;gap:8px;"><span id="cart-total">Rp 0</span><select id="offline-payment-method" style="width:auto;min-width:115px;padding:6px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;"><option value="">-- Pilih Pembayaran --</option></select></div></div>
 
                 <!-- Offline: input uang diterima & kembalian -->
                 <div id="cart-offline-section" style="display:flex; flex-direction:column; gap:6px;">
@@ -383,7 +385,10 @@
             <div class="card">
                 <h3>Daftar Aplikasi Delivery</h3>
                 <input type="text" id="new-delivery-app-name" placeholder="Nama Aplikasi (contoh: GoFood)" />
-                <input type="text" id="new-delivery-app-type" placeholder="Tipe (contoh: Makanan)" />
+                <select id="new-delivery-app-type" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;">
+                    <option value="Pembayaran">Pembayaran</option>
+                    <option value="Toko Online">Toko Online</option>
+                </select>
                 <button class="btn-primary" onclick="tambahDeliveryApp()">+ Simpan Aplikasi</button>
                 <div id="delivery-app-list" style="margin-top:12px;"></div>
             </div>
@@ -440,6 +445,49 @@
                 <div class="popup-actions">
                     <button onclick="closeKategoriEditPopup()">Batal</button>
                     <button class="btn-simpan" onclick="simpanEditKategori()">Simpan</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 7: PENGELUARAN -->
+        <div id="tab-pengeluaran" class="tab-content">
+            <!-- Sub-tab switcher -->
+            <div id="pengeluaran-subtab-bar" style="display:flex; gap:8px; margin-bottom:12px;">
+                <button type="button" id="subbtn-pengeluaran-lain" class="main-filter-btn active" onclick="switchPengeluaranSubtab('lain')">
+                    Biaya Lainnya
+                </button>
+                <button type="button" id="subbtn-pengeluaran-barang" class="main-filter-btn" onclick="switchPengeluaranSubtab('barang')">
+                    Barang &amp; Bahan
+                </button>
+            </div>
+
+            <div id="pengeluaran-section-lain">
+                <div class="card">
+                    <h3>Pengeluaran Biaya Lainnya</h3>
+                    <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
+                        <input type="text" id="pengeluaran-nama" placeholder="" style="flex:1;" />
+                        <div class="price-row">
+                            <input type="text" inputmode="decimal" id="pengeluaran-nominal" placeholder="Nominal (opsional)" onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
+                            <button type="button" onclick="kaliSeribu(document.getElementById('pengeluaran-nominal'))">×1000</button>
+                        </div>
+                        <button class="btn-primary" onclick="tambahPengeluaran('lain')" style="width:100%;">+ Simpan</button>
+                    </div>
+                    <div id="pengeluaran-list-lain" style="margin-top:12px;"></div>
+                </div>
+            </div>
+
+            <div id="pengeluaran-section-barang" style="display:none;">
+                <div class="card">
+                    <h3>Pengeluaran Barang &amp; Bahan</h3>
+                    <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
+                        <input type="text" id="pengeluaran-barang-nama" placeholder="Nama barang / bahan" style="flex:1;" />
+                        <div class="price-row">
+                            <input type="text" inputmode="decimal" id="pengeluaran-barang-nominal" placeholder="Nominal (contoh: 10 = 10.000)" onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
+                            <button type="button" onclick="kaliSeribu(document.getElementById('pengeluaran-barang-nominal'))">×1000</button>
+                        </div>
+                        <button class="btn-primary" onclick="tambahPengeluaran('barang')" style="width:100%;">+ Simpan</button>
+                    </div>
+                    <div id="pengeluaran-list-barang" style="margin-top:12px;"></div>
                 </div>
             </div>
         </div>
@@ -526,7 +574,6 @@
         <button onclick="switchTab('rekap', this)"><span>📊</span>Rekap</button>
         <button onclick="switchTab('menu', this)"><span>🍔</span>Menu</button>
         <button onclick="switchTab('harga', this)" id="btn-harga"><span>💰</span>Harga</button>
-        <button onclick="switchTab('aplikasi', this)" id="btn-aplikasi"><span>📱</span>Aplikasi</button>
     </nav>
 
     <!-- Popup Edit Harga (untuk keranjang & harga pelanggan) -->

@@ -27,6 +27,8 @@ let customerPrices = [];
 let priceDirectCustomerId = null;
 let deliveryApps = [];
 let menuCategories = [];
+let pengeluaranList = [];
+let pengeluaranSubtab = 'lain';
 let hasRunMigration = false;
 let selectedCustomerId = null;
 let selectedCustomerName = null;
@@ -149,8 +151,17 @@ onSnapshot(query(collection(db, "deliveryApps"), orderBy("name")), (snapshot) =>
   deliveryApps = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
   renderDeliveryAppList();
   renderDeliveryAppDropdown();
+  renderOfflinePaymentDropdown();
 }, (err) => {
   console.error("Gagal memuat delivery app:", err);
+});
+
+// 5b. Real-time Pengeluaran
+onSnapshot(query(collection(db, "pengeluaran"), orderBy("timestamp", "desc")), (snapshot) => {
+  pengeluaranList = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+  renderPengeluaran();
+}, (err) => {
+  console.error("Gagal memuat pengeluaran:", err);
 });
 
 // 6. Real-time Menu Categories
@@ -206,6 +217,9 @@ window.switchTab = (tabName, btn) => {
   }
   if (tabName === 'rekap') {
     renderLaporan();
+  }
+  if (tabName === 'pengeluaran') {
+    switchPengeluaranSubtab(pengeluaranSubtab);
   }
 };
 
@@ -285,6 +299,9 @@ window.setChannelView = async (ch, btn) => {
         if (customerSelectorOffline) customerSelectorOffline.style.display = 'none';
         if (btnAplikasi) btnAplikasi.style.display = 'flex';
 
+        const offlinePaymentEl = document.getElementById('offline-payment-method');
+        if (offlinePaymentEl) offlinePaymentEl.style.display = 'none';
+
         // Mode Online: Tab Harga hanya tampilkan pengatur harga online
         if (hargaSubtabBar) hargaSubtabBar.style.display = 'none';
         switchHargaSubtab('online');
@@ -306,7 +323,10 @@ window.setChannelView = async (ch, btn) => {
         kasirOffline.style.display = 'block';
         kasirOnline.style.display = 'none';
         if (customerSelectorOffline) customerSelectorOffline.style.display = 'block';
-        if (btnAplikasi) btnAplikasi.style.display = 'none';
+        if (btnAplikasi) btnAplikasi.style.display = 'flex';
+
+        const offlinePaymentEl = document.getElementById('offline-payment-method');
+        if (offlinePaymentEl) offlinePaymentEl.style.display = 'inline-block';
 
         // Mode Offline: Tab Harga tampilkan 2 fitur (Pelanggan & Harga Online)
         if (hargaSubtabBar) hargaSubtabBar.style.display = 'flex';
@@ -324,6 +344,7 @@ window.setChannelView = async (ch, btn) => {
 
         if (typeof renderCustomerDropdown === 'function') renderCustomerDropdown();
         if (typeof renderMenus === 'function') renderMenus();
+        if (typeof renderOfflinePaymentDropdown === 'function') renderOfflinePaymentDropdown();
       }
     }
   } catch (e) {
@@ -1586,6 +1607,8 @@ window.simpanTransaksi = async () => {
   document.getElementById('selected-customer-display').textContent = 'Belum dipilih';
   const cashPaidEl = document.getElementById('cash-paid');
   if (cashPaidEl) cashPaidEl.value = "";
+  const offlinePaymentEl = document.getElementById('offline-payment-method');
+  if (offlinePaymentEl) offlinePaymentEl.value = 'Tunai';
   const onlineTotalSetoranEl = document.getElementById('online-total-setoran');
   if (onlineTotalSetoranEl) onlineTotalSetoranEl.value = "";
   const onlineTotalErrorEl = document.getElementById('online-total-setoran-error');
@@ -2231,7 +2254,7 @@ function renderDeliveryAppList() {
     <div class="customer-list-item">
       <div>
         <strong>${a.name}</strong>
-        <div style="font-size:0.75rem; color:#6b7280;">${a.type || 'Delivery'}</div>
+        <div style="font-size:0.75rem; color:#6b7280;">${a.type || 'Pembayaran'}</div>
       </div>
       <button class="customer-delete-btn" onclick="hapusDeliveryApp('${a.id}')">Hapus</button>
     </div>
@@ -2240,7 +2263,7 @@ function renderDeliveryAppList() {
 
 window.tambahDeliveryApp = async () => {
   const name = document.getElementById('new-delivery-app-name').value.trim();
-  const type = document.getElementById('new-delivery-app-type').value || 'Delivery';
+  const type = document.getElementById('new-delivery-app-type')?.value || 'Pembayaran';
   if (!name) return alert("Masukkan nama aplikasi delivery!");
   
   if (deliveryApps.find(a => a.name.toLowerCase() === name.toLowerCase())) {
@@ -2249,7 +2272,7 @@ window.tambahDeliveryApp = async () => {
   
   await addDoc(collection(db, "deliveryApps"), { name, type, createdAt: new Date().getTime() });
   document.getElementById('new-delivery-app-name').value = "";
-  document.getElementById('new-delivery-app-type').value = "";
+  document.getElementById('new-delivery-app-type').value = "Pembayaran";
   alert("Aplikasi delivery berhasil ditambahkan!");
 };
 
@@ -2263,17 +2286,105 @@ function renderDeliveryAppDropdown() {
   const el = document.getElementById('online-delivery-app');
   if (!el) return;
   const currentValue = el.value;
-  if (deliveryApps.length === 0) {
-    el.innerHTML = `<option value="">-- Belum ada aplikasi delivery --</option>`;
+  const tokoOnlineApps = deliveryApps.filter(a => a.type === 'Toko Online');
+  if (tokoOnlineApps.length === 0) {
+    el.innerHTML = `<option value="">-- Belum ada aplikasi toko online --</option>`;
     el.value = '';
     return;
   }
   el.innerHTML = '<option value="">-- Pilih Aplikasi Delivery --</option>' +
-    deliveryApps.map(a => `<option value="${a.name}">${a.name}</option>`).join('');
-  if (deliveryApps.find(a => a.name === currentValue)) {
+    tokoOnlineApps.map(a => `<option value="${a.name}">${a.name}</option>`).join('');
+  if (tokoOnlineApps.find(a => a.name === currentValue)) {
     el.value = currentValue;
   }
 }
+
+function renderOfflinePaymentDropdown() {
+  const el = document.getElementById('offline-payment-method');
+  if (!el) return;
+  const pembayaranApps = deliveryApps.filter(a => a.type === 'Pembayaran');
+  let html = '<option value="Tunai">Tunai</option>';
+  if (pembayaranApps.length > 0) {
+    html += pembayaranApps.map(a => `<option value="${a.name}">${a.name}</option>`).join('');
+  }
+  el.innerHTML = html;
+  el.value = 'Tunai';
+}
+
+window.tambahPengeluaran = async (subtab = 'lain') => {
+  const namaInput = subtab === 'barang' ? document.getElementById('pengeluaran-barang-nama') : document.getElementById('pengeluaran-nama');
+  const nominalInput = subtab === 'barang' ? document.getElementById('pengeluaran-barang-nominal') : document.getElementById('pengeluaran-nominal');
+  const nama = namaInput?.value.trim() || '';
+  const nominal = window.parseRupiahInput(nominalInput?.value || '0');
+  if (!nama) return alert("Isi nama biaya!");
+  if (subtab === 'barang' && nominal <= 0) return alert("Masukkan nominal yang valid!");
+
+  await addDoc(collection(db, "pengeluaran"), { nama, nominal, subtab, timestamp: new Date().getTime() });
+  if (subtab === 'barang') {
+    document.getElementById('pengeluaran-barang-nama').value = "";
+    document.getElementById('pengeluaran-barang-nominal').value = "";
+  } else {
+    document.getElementById('pengeluaran-nama').value = "";
+    document.getElementById('pengeluaran-nominal').value = "";
+  }
+};
+
+window.hapusPengeluaran = async (id) => {
+  if (!confirm("Hapus pengeluaran ini?")) return;
+  await deleteDoc(doc(db, "pengeluaran", id));
+};
+
+window.switchPengeluaranSubtab = (sub) => {
+  pengeluaranSubtab = sub;
+  document.querySelectorAll('#subbtn-pengeluaran-lain, #subbtn-pengeluaran-barang').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('subbtn-pengeluaran-' + sub);
+  if (btn) btn.classList.add('active');
+  const secLain = document.getElementById('pengeluaran-section-lain');
+  const secBarang = document.getElementById('pengeluaran-section-barang');
+  if (secLain) secLain.style.display = sub === 'lain' ? 'block' : 'none';
+  if (secBarang) secBarang.style.display = sub === 'barang' ? 'block' : 'none';
+  renderPengeluaran();
+};
+
+window.renderPengeluaran = () => {
+  const elLain = document.getElementById('pengeluaran-list-lain');
+  const elBarang = document.getElementById('pengeluaran-list-barang');
+  if (!elLain || !elBarang) return;
+
+  const byType = { lain: [], barang: [] };
+  pengeluaranList.forEach(p => {
+    const t = p.subtab || 'lain';
+    if (byType[t]) byType[t].push(p);
+  });
+
+  const renderSection = (el, items, label) => {
+    if (items.length === 0) {
+      el.innerHTML = `<p style="color:#9ca3af; font-size:0.85rem;">Belum ada ${label}.</p>`;
+      return;
+    }
+    let total = 0;
+    el.innerHTML = items.map(p => {
+      total += p.nominal || 0;
+      const tgl = p.timestamp ? new Date(p.timestamp).toLocaleDateString('id-ID') : '-';
+      const jam = p.timestamp ? new Date(p.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';
+      return `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border:1px solid #e5e7eb; border-radius:8px; margin-bottom:6px; background:#fff;">
+          <div>
+            <div style="font-weight:600; color:#1f2937;">${p.nama}</div>
+            <div style="font-size:0.75rem; color:#6b7280;">${tgl} ${jam}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-weight:700; color:#dc2626;">- ${rupiah(p.nominal)}</div>
+            <button onclick="event.stopPropagation(); hapusPengeluaran('${p.id}')" style="padding:4px 8px; background:#fee2e2; color:#dc2626; border:none; border-radius:4px; font-size:0.7rem; cursor:pointer;">Hapus</button>
+          </div>
+        </div>
+      `;
+    }).join(`<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border-top:2px solid #f3f4f6; margin-top:8px; background:#fff;"><div style="font-weight:700;">Total ${label}</div><div style="font-weight:700; color:#dc2626;">- ${rupiah(total)}</div></div>`);
+  };
+
+  renderSection(elLain, byType.lain, 'Biaya Lainnya');
+  renderSection(elBarang, byType.barang, 'Barang & Bahan');
+};
 
 function adjustPopupPosition() {
   if (window.innerWidth >= 768) return;
