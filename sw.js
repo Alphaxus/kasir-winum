@@ -1,9 +1,10 @@
-const CACHE_NAME = "kasir-winum-v16";
+const CACHE_NAME = "kasir-winum-v17";
 const ASSETS = [
   "./",
   "./index.html",
   "./style.css",
   "./script.js",
+  "./voice-control.js",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png"

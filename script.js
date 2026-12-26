@@ -28,6 +28,8 @@ let priceDirectCustomerId = null;
 let deliveryApps = [];
 let menuCategories = [];
 let pengeluaranList = [];
+let transPengeluaranList = [];
+let expandedDetailIds = new Set();
 let pengeluaranSubtab = 'lain';
 let hasRunMigration = false;
 let selectedCustomerId = null;
@@ -102,6 +104,9 @@ window.toggleSidebar = () => {
 // 1. Real-time Menus
 onSnapshot(query(collection(db, "menus"), orderBy("name")), (snapshot) => {
   menus = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+  window.menus = menus;
+  window.customers = customers;
+window.deliveryApps = deliveryApps;
   const statusSync = document.getElementById("status-sync");
   if (statusSync) statusSync.textContent = "🟢 Terhubung Online (Real-time)";
 
@@ -162,6 +167,14 @@ onSnapshot(query(collection(db, "pengeluaran"), orderBy("timestamp", "desc")), (
   renderPengeluaran();
 }, (err) => {
   console.error("Gagal memuat pengeluaran:", err);
+});
+
+// 5c. Real-time Trans Pengeluaran (rekap)
+onSnapshot(query(collection(db, "trans_pengeluaran"), orderBy("timestamp", "desc")), (snapshot) => {
+  transPengeluaranList = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+  renderLaporan();
+}, (err) => {
+  console.error("Gagal memuat trans pengeluaran:", err);
 });
 
 // 6. Real-time Menu Categories
@@ -1552,78 +1565,93 @@ window.hitungDiskonOnline = () => {
 
 // Simpan Transaksi
 window.simpanTransaksi = async () => {
-  if (cart.length === 0) return alert("Pilih minimal 1 menu dulu!");
-  const now = new Date();
-  const dateStr = now.toLocaleDateString('en-CA');
-  const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-  const { totalDiscount } = hitungDiskonKeranjang();
-  const baseTotal = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
-  const total = baseTotal - totalDiscount;
-  const itemsText = cart.map(c => `${c.name}${c.variantName ? ' ('+c.variantName+')' : ''} (${c.qty}x)`).join(", ");
+  try {
+    if (cart.length === 0) return alert("Pilih minimal 1 menu dulu!");
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-CA');
+    const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    const { totalDiscount } = hitungDiskonKeranjang();
+    const baseTotal = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
+    const total = baseTotal - totalDiscount;
+    const itemsText = cart.map(c => `${c.name}${c.variantName ? ' ('+c.variantName+')' : ''} (${c.qty}x)`).join(", ");
 
-  let onlineCustomerId = null;
-  let onlineCustomerName = null;
-  let onlineDeliveryApp = null;
-  let onlineTotalSetoran = null;
-  if (selectedChannel === 'Online') {
-    onlineCustomerId = document.getElementById('online-customer-id')?.value || null;
-    onlineCustomerName = document.getElementById('online-customer-name')?.value || null;
-    onlineDeliveryApp = document.getElementById('online-delivery-app')?.value || null;
-    onlineTotalSetoran = document.getElementById('online-total-setoran')?.value || null;
-    if (!onlineCustomerId) return alert("ID Pelanggan wajib diisi untuk mode Online!");
-    if (!onlineTotalSetoran || onlineTotalSetoran.trim() === "") {
-      const errorEl = document.getElementById('online-total-setoran-error');
-      if (errorEl) errorEl.style.display = 'block';
-      return alert("Total setelah potongan wajib diisi untuk mode Online!");
+    let onlineCustomerId = null;
+    let onlineCustomerName = null;
+    let onlineDeliveryApp = null;
+    let onlineTotalSetoran = null;
+    let offlinePaymentMethod = null;
+    if (selectedChannel === 'Offline') {
+      const offlinePaymentEl = document.getElementById('offline-payment-method');
+      offlinePaymentMethod = offlinePaymentEl ? offlinePaymentEl.value : 'Tunai';
+      if (!offlinePaymentMethod || offlinePaymentMethod === '') offlinePaymentMethod = 'Tunai';
     }
-  }
+    if (selectedChannel === 'Online') {
+      onlineCustomerId = document.getElementById('online-customer-id')?.value || null;
+      onlineCustomerName = document.getElementById('online-customer-name')?.value || null;
+      onlineDeliveryApp = document.getElementById('online-delivery-app')?.value || null;
+      onlineTotalSetoran = document.getElementById('online-total-setoran')?.value || null;
+      if (!onlineCustomerId) return alert("ID Pelanggan wajib diisi untuk mode Online!");
+      if (!onlineTotalSetoran || onlineTotalSetoran.trim() === "") {
+        const errorEl = document.getElementById('online-total-setoran-error');
+        if (errorEl) errorEl.style.display = 'block';
+        return alert("Total setelah potongan wajib diisi untuk mode Online!");
+      }
+    }
 
-  await addDoc(collection(db, "transactions"), {
-    date: dateStr,
-    time: timeStr,
-    timestamp: now.getTime(),
-    channel: selectedChannel,
-    customerId: onlineCustomerId || selectedCustomerId || null,
-    customerName: onlineCustomerName || selectedCustomerName || 'Umum',
-    deliveryApp: onlineDeliveryApp || null,
-    totalSetoran: selectedChannel === 'Online' ? onlineTotalSetoran : null,
-    items: cart.map(c => ({ ...c })),
-    itemsText,
-    total
-  });
+    const paymentMethod = selectedChannel === 'Offline' ? offlinePaymentMethod : (onlineDeliveryApp || 'Tunai');
 
-  if (selectedChannel === 'Online' && onlineCustomerId) {
-    await addDoc(collection(db, "onlineCustomers"), {
-      customerId: onlineCustomerId,
-      name: onlineCustomerName || '',
-      deliveryApp: onlineDeliveryApp || '',
-      createdAt: new Date().getTime()
+    await addDoc(collection(db, "transactions"), {
+      date: dateStr,
+      time: timeStr,
+      timestamp: now.getTime(),
+      channel: selectedChannel,
+      customerId: onlineCustomerId || selectedCustomerId || null,
+      customerName: onlineCustomerName || selectedCustomerName || 'Umum',
+      deliveryApp: selectedChannel === 'Online' ? (onlineDeliveryApp || null) : null,
+      paymentMethod: paymentMethod,
+      totalSetoran: selectedChannel === 'Online' ? onlineTotalSetoran : null,
+      items: cart.map(c => ({ ...c })),
+      itemsText,
+      total
     });
-  }
 
-  cart = [];
-  selectedCustomerId = null;
-  selectedCustomerName = null;
-  document.getElementById('selected-customer-display').textContent = 'Belum dipilih';
-  const cashPaidEl = document.getElementById('cash-paid');
-  if (cashPaidEl) cashPaidEl.value = "";
-  const offlinePaymentEl = document.getElementById('offline-payment-method');
-  if (offlinePaymentEl) offlinePaymentEl.value = 'Tunai';
-  const onlineTotalSetoranEl = document.getElementById('online-total-setoran');
-  if (onlineTotalSetoranEl) onlineTotalSetoranEl.value = "";
-  const onlineTotalErrorEl = document.getElementById('online-total-setoran-error');
-  if (onlineTotalErrorEl) onlineTotalErrorEl.style.display = 'none';
-  const onlineCustomerIdEl = document.getElementById('online-customer-id');
-  const onlineCustomerNameEl = document.getElementById('online-customer-name');
-  const onlineDeliveryAppEl = document.getElementById('online-delivery-app');
-  if (onlineCustomerIdEl) onlineCustomerIdEl.value = "";
-  if (onlineCustomerNameEl) onlineCustomerNameEl.value = "";
-  if (onlineDeliveryAppEl) onlineDeliveryAppEl.value = "";
-  if (selectedChannel === 'Online') {
-    await generateNewCustomerId();
+    if (selectedChannel === 'Online' && onlineCustomerId) {
+      await addDoc(collection(db, "onlineCustomers"), {
+        customerId: onlineCustomerId,
+        name: onlineCustomerName || '',
+        deliveryApp: onlineDeliveryApp || '',
+        createdAt: new Date().getTime()
+      });
+    }
+
+    cart = [];
+    selectedCustomerId = null;
+    selectedCustomerName = null;
+    document.getElementById('selected-customer-display').textContent = 'Belum dipilih';
+    const cashPaidEl = document.getElementById('cash-paid');
+    if (cashPaidEl) cashPaidEl.value = "";
+    const offlinePaymentEl = document.getElementById('offline-payment-method');
+    if (offlinePaymentEl) offlinePaymentEl.value = 'Tunai';
+    const onlineTotalSetoranEl = document.getElementById('online-total-setoran');
+    if (onlineTotalSetoranEl) onlineTotalSetoranEl.value = "";
+    const onlineTotalErrorEl = document.getElementById('online-total-setoran-error');
+    if (onlineTotalErrorEl) onlineTotalErrorEl.style.display = 'none';
+    const onlineCustomerIdEl = document.getElementById('online-customer-id');
+    const onlineCustomerNameEl = document.getElementById('online-customer-name');
+    const onlineDeliveryAppEl = document.getElementById('online-delivery-app');
+    if (onlineCustomerIdEl) onlineCustomerIdEl.value = "";
+    if (onlineCustomerNameEl) onlineCustomerNameEl.value = "";
+    if (onlineDeliveryAppEl) onlineDeliveryAppEl.value = "";
+    if (selectedChannel === 'Online') {
+      await generateNewCustomerId();
+    }
+    renderCart();
+    renderLaporan();
+    alert("✅ Transaksi berhasil disimpan!");
+  } catch (err) {
+    console.error("Error simpan transaksi:", err);
+    alert("Gagal menyimpan transaksi: " + err.message);
   }
-  renderCart();
-  alert("✅ Transaksi berhasil disimpan!");
 };
 
 window.renderLaporan = () => {
@@ -1632,6 +1660,7 @@ window.renderLaporan = () => {
   const statOmzetEl = document.getElementById('stat-omzet');
   const statCountEl = document.getElementById('stat-count');
   const histEl = document.getElementById('tx-history');
+  const lihatDetailEl = document.getElementById('lihat-detail');
   if (!filterDateEl || !filterChannelEl || !statOmzetEl || !statCountEl || !histEl) return;
 
   const selectedDate = filterDateEl.value;
@@ -1643,35 +1672,157 @@ window.renderLaporan = () => {
   }
 
   const omzet = filtered.reduce((sum, t) => sum + t.total, 0);
+
+  // Pisahkan omzet tunai dan omzet aplikasi (non-cash)
+  let omzetTunai = 0;
+  let omzetAplikasi = 0;
+  filtered.forEach(t => {
+    const paymentLabel = t.paymentMethod || t.deliveryApp || 'Tunai';
+    if (paymentLabel === 'Tunai') {
+      omzetTunai += t.total;
+    } else {
+      omzetAplikasi += t.total;
+    }
+  });
+
+  // Pengeluaran hanya dari database "trans_pengeluaran" (ditambahkan via rekap) pada tanggal yang sama
+  let transPengeluaranFiltered = transPengeluaranList.filter(p => {
+    if (!p.timestamp) return false;
+    const d = new Date(p.timestamp);
+    const dateStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    return dateStr === selectedDate;
+  });
+
+  const totalPengeluaran = transPengeluaranFiltered.reduce((sum, p) => sum + (p.nominal || 0), 0);
+  const bersih = omzetTunai - totalPengeluaran;
+
   statOmzetEl.textContent = rupiah(omzet);
   statCountEl.textContent = filtered.length + " Order";
 
-  if (filtered.length === 0) {
-    histEl.innerHTML = `<p style="color:#9ca3af; font-size:0.85rem;">Tidak ada transaksi pada tanggal ini.</p>`;
+  // Tambahkan stat pengeluaran & bersih
+  let statPengeluaranEl = document.getElementById('stat-pengeluaran');
+  let statBersihEl = document.getElementById('stat-bersih');
+  let statAplikasiEl = document.getElementById('stat-aplikasi');
+  if (!statPengeluaranEl) {
+    statPengeluaranEl = document.createElement('div');
+    statPengeluaranEl.id = 'stat-pengeluaran';
+    statPengeluaranEl.className = 'stat-box red';
+    statOmzetEl.parentNode.parentNode.insertBefore(statPengeluaranEl, statOmzetEl.parentNode.nextSibling);
+  }
+  if (!statBersihEl) {
+    statBersihEl = document.createElement('div');
+    statBersihEl.id = 'stat-bersih';
+    statBersihEl.className = 'stat-box blue';
+    statPengeluaranEl.parentNode.insertBefore(statBersihEl, statPengeluaranEl.nextSibling);
+  }
+  if (!statAplikasiEl) {
+    statAplikasiEl = document.createElement('div');
+    statAplikasiEl.id = 'stat-aplikasi';
+    statAplikasiEl.className = 'stat-box orange';
+    statBersihEl.parentNode.insertBefore(statAplikasiEl, statBersihEl.nextSibling);
+  }
+  statPengeluaranEl.innerHTML = `<div class="stat-label">Pengeluaran</div><div class="stat-val" style="color:#dc2626;">- ${rupiah(totalPengeluaran)}</div>`;
+  statBersihEl.innerHTML = `<div class="stat-label">Sisa / Bersih (Tunai)</div><div class="stat-val">${rupiah(bersih)}</div>`;
+  statAplikasiEl.innerHTML = `<div class="stat-label">Omzet Aplikasi</div><div class="stat-val">${rupiah(omzetAplikasi)}</div>`;
+
+  if (filtered.length === 0 && transPengeluaranFiltered.length === 0) {
+    histEl.innerHTML = `<p style="color:#9ca3af; font-size:0.85rem;">Tidak ada transaksi dan pengeluaran pada tanggal ini.</p>`;
     return;
   }
 
-  histEl.innerHTML = filtered.map(t => {
+  const showDetail = lihatDetailEl ? lihatDetailEl.checked : false;
+
+  let rows = '';
+
+  // Transaksi penjualan
+  filtered.forEach(t => {
     const customerLabel = t.channel === 'Online' && t.customerId
       ? `ID: ${t.customerId}` + (t.customerName ? ` (${t.customerName})` : '')
       : (t.customerName || 'Umum');
-    return `
-      <div class="tx-item">
+    const paymentLabel = t.paymentMethod || t.deliveryApp || 'Tunai';
+    const isNonCash = paymentLabel && paymentLabel !== 'Tunai';
+    const isExpanded = showDetail || expandedDetailIds.has(t.id);
+    const detailHtml = isExpanded && t.itemsText ? `<div style="color:#4b5563;font-size:0.8rem;margin-top:4px;background:#f9fafb;padding:8px;border-radius:6px;border-left:3px solid #e5e7eb;">${t.itemsText}</div>` : '';
+    const chevron = isExpanded ? '▲' : '▼';
+    rows += `
+      <div class="tx-item" style="cursor:pointer;" onclick="toggleDetail('${t.id}')">
         <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-          <span><b>${t.time}</b> • <span class="badge badge-${t.channel}">${t.channel}</span> ${t.deliveryApp ? '<span class="badge" style="background:#e0e7ff; color:#3730a3;">'+t.deliveryApp+'</span>' : ''} • <span class="badge" style="background:#f0fdf4; color:#166534;">${customerLabel}</span></span>
-          <b style="color:#ea580c;">${rupiah(t.total)}</b>
+          <span><b>${t.time}</b> • <span class="badge badge-${t.channel}">${t.channel}</span> ${isNonCash ? '<span class="badge" style="background:#e0e7ff; color:#3730a3;">'+paymentLabel+'</span>' : ''} • <span class="badge" style="background:#f0fdf4; color:#166534;">${customerLabel}</span> <span style="font-size:0.7rem;color:#9ca3af;">${chevron}</span></span>
+          <b style="color:#16a34a;">+ ${rupiah(t.total)}</b>
         </div>
-        <div style="color:#4b5563;">${t.itemsText}</div>
+        ${detailHtml}
       </div>
     `;
-  }).join('');
+  });
+
+  // Pengeluaran hanya dari trans_pengeluaran (rekap)
+  transPengeluaranFiltered.forEach(p => {
+    const jam = p.timestamp ? new Date(p.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';
+    const isExpanded = showDetail || expandedDetailIds.has(p.id);
+    const detailHtml = isExpanded ? `<div style="color:#4b5563;font-size:0.8rem;margin-top:4px;background:#f9fafb;padding:8px;border-radius:6px;border-left:3px solid #e5e7eb;">${p.nama}</div>` : '';
+    const chevron = isExpanded ? '▲' : '▼';
+    rows += `
+      <div class="tx-item" style="cursor:pointer;" onclick="toggleDetail('${p.id}')">
+        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+          <span><b>${jam}</b> • <span class="badge" style="background:#fef3c7; color:#92400e;">Pengeluaran</span> ${p.subtab === 'barang' ? '<span class="badge" style="background:#dbeafe; color:#1e40af;">Barang &amp; Bahan</span>' : '<span class="badge" style="background:#fce7f3; color:#be123c;">Biaya Lainnya</span>'} <span style="font-size:0.7rem;color:#9ca3af;">${chevron}</span></span>
+          <b style="color:#dc2626;">- ${rupiah(p.nominal || 0)}</b>
+        </div>
+        ${detailHtml}
+      </div>
+    `;
+  });
+
+  histEl.innerHTML = rows;
+};
+
+window.toggleDetail = (clickedId) => {
+  const lihatDetailEl = document.getElementById('lihat-detail');
+  const showDetail = lihatDetailEl ? lihatDetailEl.checked : false;
+  if (showDetail) {
+    lihatDetailEl.checked = false;
+    // Klik saat checkbox dicentang: uncheck, lalu tampilkan semua KECUALI yang diklik
+    const allIds = [];
+    document.querySelectorAll('.tx-item').forEach(el => {
+      const onclick = el.getAttribute('onclick');
+      if (onclick) {
+        const match = onclick.match(/toggleDetail\('([^']+)'\)/);
+        if (match) {
+          allIds.push(match[1]);
+        }
+      }
+    });
+    expandedDetailIds.clear();
+    allIds.forEach(id => {
+      if (id !== clickedId) {
+        expandedDetailIds.add(id);
+      }
+    });
+  } else {
+    if (expandedDetailIds.has(clickedId)) {
+      expandedDetailIds.delete(clickedId);
+    } else {
+      expandedDetailIds.add(clickedId);
+    }
+  }
+  renderLaporan();
+};
+
+window.onLihatDetailChange = () => {
+  const lihatDetailEl = document.getElementById('lihat-detail');
+  if (lihatDetailEl && lihatDetailEl.checked) {
+    // Semua detail muncul
+  } else {
+    expandedDetailIds.clear();
+  }
+  renderLaporan();
 };
 
 window.exportExcel = () => {
   if (transactions.length === 0) return alert("Belum ada data transaksi untuk di-export!");
-  let csv = "Tanggal,Jam,Jenis Order,Delivery App,Pelanggan,Detail Menu,Total (Rp)\n";
+  let csv = "Tanggal,Jam,Jenis Order,Metode Pembayaran,Pelanggan,Detail Menu,Total (Rp)\n";
   transactions.forEach(t => {
-    csv += `"${t.date}","${t.time}","${t.channel}","${t.deliveryApp || '-'}","${t.customerName || 'Umum'}","${t.itemsText}",${t.total}\n`;
+    const paymentLabel = t.paymentMethod || t.deliveryApp || 'Tunai';
+    csv += `"${t.date}","${t.time}","${t.channel}","${paymentLabel}","${t.customerName || 'Umum'}","${t.itemsText}",${t.total}\n`;
   });
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
@@ -2315,7 +2466,7 @@ window.tambahPengeluaran = async (subtab = 'lain') => {
   const namaInput = subtab === 'barang' ? document.getElementById('pengeluaran-barang-nama') : document.getElementById('pengeluaran-nama');
   const nominalInput = subtab === 'barang' ? document.getElementById('pengeluaran-barang-nominal') : document.getElementById('pengeluaran-nominal');
   const nama = namaInput?.value.trim() || '';
-  const nominal = window.parseRupiahInput(nominalInput?.value || '0');
+  const nominal = subtab === 'barang' ? window.parseRupiahInput(nominalInput?.value || '0') : 0;
   if (!nama) return alert("Isi nama biaya!");
   if (subtab === 'barang' && nominal <= 0) return alert("Masukkan nominal yang valid!");
 
@@ -2325,13 +2476,195 @@ window.tambahPengeluaran = async (subtab = 'lain') => {
     document.getElementById('pengeluaran-barang-nominal').value = "";
   } else {
     document.getElementById('pengeluaran-nama').value = "";
-    document.getElementById('pengeluaran-nominal').value = "";
   }
 };
 
 window.hapusPengeluaran = async (id) => {
   if (!confirm("Hapus pengeluaran ini?")) return;
   await deleteDoc(doc(db, "pengeluaran", id));
+};
+
+let selectedBiayaPengeluaranItems = [];
+let biayaPengeluaranSelectSubtab = 'barang';
+
+window.openBiayaPengeluaranPopup = () => {
+  const btn = document.getElementById('biaya-pengeluaran-item');
+  if (!btn) return;
+  btn.textContent = 'Pilih Barang & Bahan';
+  selectedBiayaPengeluaranItems = [];
+  renderSelectedBiayaPengeluaranItems();
+  document.getElementById('biaya-pengeluaran-popup').classList.remove('popup-hidden');
+};
+
+window.openBiayaPengeluaranSelectPopup = () => {
+  biayaPengeluaranSelectSubtab = 'barang';
+  selectedBiayaPengeluaranItems = [];
+  renderSelectedBiayaPengeluaranItems();
+  document.getElementById('biaya-pengeluaran-search').value = '';
+  updateBiayaPengeluaranSelectTabButtons();
+  renderBiayaPengeluaranSelectList();
+  document.getElementById('biaya-pengeluaran-select-popup').classList.remove('popup-hidden');
+};
+
+window.switchBiayaPengeluaranSelectTab = (sub) => {
+  biayaPengeluaranSelectSubtab = sub;
+  updateBiayaPengeluaranSelectTabButtons();
+  renderBiayaPengeluaranSelectList();
+};
+
+window.updateBiayaPengeluaranSelectTabButtons = () => {
+  const btnBarang = document.getElementById('biaya-pengeluaran-select-tab-barang');
+  const btnLain = document.getElementById('biaya-pengeluaran-select-tab-lain');
+  if (!btnBarang || !btnLain) return;
+  if (biayaPengeluaranSelectSubtab === 'barang') {
+    btnBarang.className = 'sub-tab-btn active';
+    btnBarang.style.borderBottom = '3px solid #ea580c';
+    btnBarang.style.background = '#fff';
+    btnBarang.style.color = '#ea580c';
+    btnBarang.style.fontWeight = '600';
+    btnLain.className = 'sub-tab-btn';
+    btnLain.style.borderBottom = '3px solid transparent';
+    btnLain.style.background = '#f3f4f6';
+    btnLain.style.color = '#6b7280';
+    btnLain.style.fontWeight = 'normal';
+  } else {
+    btnLain.className = 'sub-tab-btn active';
+    btnLain.style.borderBottom = '3px solid #ea580c';
+    btnLain.style.background = '#fff';
+    btnLain.style.color = '#ea580c';
+    btnLain.style.fontWeight = '600';
+    btnBarang.className = 'sub-tab-btn';
+    btnBarang.style.borderBottom = '3px solid transparent';
+    btnBarang.style.background = '#f3f4f6';
+    btnBarang.style.color = '#6b7280';
+    btnBarang.style.fontWeight = 'normal';
+  }
+};
+
+window.closeBiayaPengeluaranSelectPopup = () => {
+  document.getElementById('biaya-pengeluaran-select-popup').classList.add('popup-hidden');
+};
+
+window.renderBiayaPengeluaranSelectList = () => {
+  const itemsEl = document.getElementById('biaya-pengeluaran-select-items');
+  const searchInput = document.getElementById('biaya-pengeluaran-search');
+  const countEl = document.getElementById('biaya-pengeluaran-select-count');
+  if (!itemsEl) return;
+  const term = searchInput ? searchInput.value.toLowerCase() : '';
+  const items = pengeluaranList.filter(p => (p.subtab || 'lain') === biayaPengeluaranSelectSubtab);
+  const filtered = items.filter(p => p.nama.toLowerCase().includes(term));
+  itemsEl.innerHTML = '';
+  const tabLabel = biayaPengeluaranSelectSubtab === 'barang' ? 'barang / bahan' : 'biaya lainnya';
+  if (filtered.length === 0) {
+    itemsEl.innerHTML = `<p style="color:#9ca3af; font-size:0.85rem; padding:12px;">Tidak ditemukan.</p>`;
+    if (countEl) countEl.textContent = `Ditemukan 0 ${tabLabel}`;
+    return;
+  }
+  filtered.forEach(p => {
+    const isSelected = selectedBiayaPengeluaranItems.some(i => i.id === p.id);
+    const div = document.createElement('div');
+    div.style.padding = '8px 10px';
+    div.style.borderBottom = '1px solid #f3f4f6';
+    div.style.cursor = 'pointer';
+    div.style.background = isSelected ? '#f0fdf4' : '#fff';
+    div.style.display = 'flex';
+    div.style.alignItems = 'center';
+    div.style.gap = '8px';
+    div.onclick = (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      toggleBiayaPengeluaranSelectItem(p.id, p.nama);
+    };
+    div.innerHTML = `
+      <input type="checkbox" name="biaya-pengeluaran-select" ${isSelected ? 'checked' : ''} style="width:18px;height:18px;flex-shrink:0;margin:0;" onchange="toggleBiayaPengeluaranSelectItem('${p.id}', '${p.nama.replace(/'/g, "\\'")}')" />
+      <div style="flex:1;min-width:0;">
+        <div class="menu-name" style="margin-bottom:2px;">${p.nama}</div>
+      </div>
+    `;
+    itemsEl.appendChild(div);
+  });
+  if (countEl) countEl.textContent = `Ditemukan ${filtered.length} ${tabLabel}`;
+};
+
+window.toggleBiayaPengeluaranSelectItem = (id, nama) => {
+  const existing = selectedBiayaPengeluaranItems.find(i => i.id === id);
+  if (existing) {
+    selectedBiayaPengeluaranItems = selectedBiayaPengeluaranItems.filter(i => i.id !== id);
+  } else {
+    selectedBiayaPengeluaranItems.push({ id, nama, nominal: 0, subtab: biayaPengeluaranSelectSubtab });
+  }
+  renderBiayaPengeluaranSelectList();
+  renderSelectedBiayaPengeluaranItems();
+};
+
+window.renderSelectedBiayaPengeluaranItems = () => {
+  const container = document.getElementById('biaya-pengeluaran-selected-items');
+  const totalEl = document.getElementById('biaya-pengeluaran-total-display');
+  const btn = document.getElementById('biaya-pengeluaran-item');
+  if (!container) return;
+  container.innerHTML = '';
+  let total = 0;
+  selectedBiayaPengeluaranItems.forEach((item, idx) => {
+    total += item.nominal || 0;
+    container.innerHTML += `
+      <div style="display:flex; align-items:center; gap:8px; padding:6px 8px; background:#f3f4f6; border-radius:6px; margin-bottom:6px;">
+        <div style="flex:1; min-width:0; font-size:0.85rem;">
+          <div style="font-weight:600; color:#1f2937;">${item.nama}</div>
+          <div style="font-size:0.75rem; color:#6b7280;">Harga:</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <input type="text" inputmode="decimal" id="biaya-pengeluaran-item-nominal-${idx}" value="${item.nominal !== 0 ? item.nominal : ''}" onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" oninput="updateBiayaPengeluaranItemNominal(${idx}, this.value)" style="width:110px; padding:6px 8px; border:1px solid #d1d5db; border-radius:6px; font-size:0.85rem;" />
+          <button type="button" onclick="kaliSeribu(document.getElementById('biaya-pengeluaran-item-nominal-${idx}'))" style="padding:4px 8px; background:#e5e7eb; color:#374151; border:none; border-radius:4px; font-size:0.75rem; cursor:pointer;">×1000</button>
+          <button type="button" onclick="removeBiayaPengeluaranItem(${idx})" style="padding:4px 8px; background:#fee2e2; color:#dc2626; border:none; border-radius:4px; font-size:0.75rem; cursor:pointer;">Hapus</button>
+        </div>
+      </div>
+    `;
+  });
+  if (btn) btn.textContent = selectedBiayaPengeluaranItems.length > 0 ? `${selectedBiayaPengeluaranItems.length} item dipilih` : 'Pilih Barang & Bahan';
+  if (totalEl) totalEl.textContent = selectedBiayaPengeluaranItems.length > 0 ? `Total: ${rupiah(total)}` : '';
+};
+
+window.updateBiayaPengeluaranItemNominal = (idx, val) => {
+  if (selectedBiayaPengeluaranItems[idx]) {
+    selectedBiayaPengeluaranItems[idx].nominal = window.parseRupiahInput(val || '0');
+    const totalEl = document.getElementById('biaya-pengeluaran-total-display');
+    let total = 0;
+    selectedBiayaPengeluaranItems.forEach(i => total += i.nominal || 0);
+    if (totalEl) totalEl.textContent = selectedBiayaPengeluaranItems.length > 0 ? `Total: ${rupiah(total)}` : '';
+  }
+};
+
+window.removeBiayaPengeluaranItem = (idx) => {
+  selectedBiayaPengeluaranItems.splice(idx, 1);
+  renderSelectedBiayaPengeluaranItems();
+};
+
+window.confirmBiayaPengeluaranSelect = () => {
+  if (selectedBiayaPengeluaranItems.length === 0) return alert("Pilih barang / bahan terlebih dahulu!");
+  closeBiayaPengeluaranSelectPopup();
+};
+
+window.closeBiayaPengeluaranPopup = () => {
+  document.getElementById('biaya-pengeluaran-popup').classList.add('popup-hidden');
+  const btn = document.getElementById('biaya-pengeluaran-item');
+  if (btn) btn.textContent = 'Pilih Barang & Bahan';
+  selectedBiayaPengeluaranItems = [];
+  renderSelectedBiayaPengeluaranItems();
+};
+
+window.simpanBiayaPengeluaran = async () => {
+  if (selectedBiayaPengeluaranItems.length === 0) return alert("Pilih barang / bahan terlebih dahulu!");
+  
+  for (const item of selectedBiayaPengeluaranItems) {
+    if (!item.nominal || item.nominal <= 0) return alert(`Masukkan nominal yang valid untuk ${item.nama}!`);
+    await addDoc(collection(db, "trans_pengeluaran"), {
+      nama: item.nama,
+      nominal: item.nominal,
+      subtab: item.subtab || 'barang',
+      timestamp: new Date().getTime()
+    });
+  }
+  closeBiayaPengeluaranPopup();
+  renderLaporan();
 };
 
 window.switchPengeluaranSubtab = (sub) => {
@@ -2357,7 +2690,7 @@ window.renderPengeluaran = () => {
     if (byType[t]) byType[t].push(p);
   });
 
-  const renderSection = (el, items, label) => {
+  const renderSectionCard = (el, items, label) => {
     if (items.length === 0) {
       el.innerHTML = `<p style="color:#9ca3af; font-size:0.85rem;">Belum ada ${label}.</p>`;
       return;
@@ -2382,8 +2715,48 @@ window.renderPengeluaran = () => {
     }).join(`<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border-top:2px solid #f3f4f6; margin-top:8px; background:#fff;"><div style="font-weight:700;">Total ${label}</div><div style="font-weight:700; color:#dc2626;">- ${rupiah(total)}</div></div>`);
   };
 
-  renderSection(elLain, byType.lain, 'Biaya Lainnya');
-  renderSection(elBarang, byType.barang, 'Barang & Bahan');
+  const renderTable = (el, items, label) => {
+    if (items.length === 0) {
+      el.innerHTML = `<p style="color:#9ca3af; font-size:0.85rem;">Belum ada ${label}.</p>`;
+      return;
+    }
+    let total = 0;
+    el.innerHTML = `
+      <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+        <thead>
+          <tr style="text-align:left;">
+            <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7;">No</th>
+            <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7;">Nama Barang &amp; Bahan</th>
+            <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7;">Tanggal</th>
+            <th style="padding:6px 8px; border-bottom:2px solid #d97706; background:#fef3c7; text-align:center;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${items.map((p, i) => {
+            total += p.nominal || 0;
+            const tgl = p.timestamp ? new Date(p.timestamp).toLocaleDateString('id-ID') : '-';
+            const jam = p.timestamp ? new Date(p.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';
+            return `
+              <tr style="border-bottom:1px solid #e5e7eb;">
+                <td style="padding:6px 8px; color:#6b7280;">${i + 1}</td>
+                <td style="padding:6px 8px; vertical-align:top; font-size:0.85rem; text-align:left;">${p.nama}</td>
+                <td style="padding:6px 8px; vertical-align:top; font-size:0.85rem; color:#6b7280;">${tgl} ${jam}</td>
+                <td style="padding:6px 8px; text-align:center;">
+                  <button onclick="event.stopPropagation(); hapusPengeluaran('${p.id}')" style="padding:4px 8px; background:#dc2626; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; width:70px;">Hapus</button>
+                </td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+      <div style="display:flex; justify-content:flex-end; padding:8px 12px; border-top:2px solid #f3f4f6; margin-top:8px; background:#fff;">
+        <div style="font-weight:700; color:#dc2626;">Total ${label}: - ${rupiah(total)}</div>
+      </div>
+    `;
+  };
+
+  renderTable(elLain, byType.lain, 'Biaya Lainnya');
+  renderTable(elBarang, byType.barang, 'Barang & Bahan');
 };
 
 function adjustPopupPosition() {

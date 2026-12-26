@@ -32,12 +32,21 @@
     </div>
 
     <header>
+        
         <div style="display: flex; align-items: center; gap: 12px;">
             <button class="mobile-menu-btn" onclick="toggleSidebar()">➔</button>
             <div>
                 <h1>Kasir Winum</h1>
                 <small id="status-sync">Menghubungkan ke database...</small>
             </div>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:2px;">
+            <button type="button" id="btn-voice-ptt" class="voice-ptt-btn"
+                onmousedown="startVoicePushToTalk()" onmouseup="stopVoicePushToTalk()"
+                ontouchstart="event.preventDefault(); startVoicePushToTalk()" ontouchend="stopVoicePushToTalk()">
+                🎙️ Suara
+            </button>
+            <small id="voice-status-text" style="font-size:0.7rem; opacity:0.95;">Siap (tahan/klik mic)</small>
         </div>
     </header>
 
@@ -243,8 +252,14 @@
                 <button class="btn-success" onclick="exportExcel()">📥 Download Excel / CSV (Semua Data)</button>
             </div>
 
+            <button class="btn-primary" onclick="openBiayaPengeluaranPopup()" style="margin-top:10px; width:100%;">+ Biaya Pengeluaran</button>
+
             <div class="card">
                 <h3>Riwayat Transaksi</h3>
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+                    <input type="checkbox" id="lihat-detail" style="width:18px;height:18px;accent-color:#ea580c;margin:0;" onchange="onLihatDetailChange()" />
+                    <label for="lihat-detail" style="font-size:0.85rem;font-weight:600;color:#374151;cursor:pointer;">Lihat detail item / barang</label>
+                </div>
                 <div id="tx-history"></div>
             </div>
         </div>
@@ -424,6 +439,51 @@
             </div>
         </div>
 
+        <!-- Floating Popup: Tambah Biaya Pengeluaran dari Rekap -->
+        <div id="biaya-pengeluaran-popup" class="popup-overlay popup-hidden" onclick="closeBiayaPengeluaranPopup()">
+            <div class="popup-box" onclick="event.stopPropagation()">
+                <div class="popup-title">Tambah Biaya Pengeluaran</div>
+                <div class="popup-body">
+                    <div style="margin-bottom:10px;">
+                        <div style="font-size:0.75rem;color:#6b7280;margin-bottom:4px;">Pilih Barang &amp; Bahan</div>
+                        <button type="button" id="biaya-pengeluaran-item" onclick="event.stopPropagation(); openBiayaPengeluaranSelectPopup()" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem; text-align:left; background:#fff; cursor:pointer;">Pilih Barang &amp; Bahan</button>
+                        <div id="biaya-pengeluaran-selected-items" style="margin-top:8px;"></div>
+                    </div>
+                    <div style="margin-bottom:10px; text-align:right; font-size:0.8rem; color:#6b7280;" id="biaya-pengeluaran-total-display"></div>
+                </div>
+                <div class="popup-actions">
+                    <button onclick="closeBiayaPengeluaranPopup()" style="padding:8px 16px; background:#e5e7eb; color:#374151; border:none; border-radius:6px; cursor:pointer;">Batal</button>
+                    <button class="btn-simpan" onclick="simpanBiayaPengeluaran()" style="padding:8px 16px;">Tambah</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Popup: Pilih Barang & Bahan dan Biaya Lainnya (sama dengan panel Pilih Menu di Kasir) -->
+        <div id="biaya-pengeluaran-select-popup" class="popup-overlay popup-hidden" onclick="closeBiayaPengeluaranSelectPopup()">
+            <div class="popup-box" onclick="event.stopPropagation()">
+                <div class="popup-title">Pilih Barang &amp; Bahan / Biaya Lainnya</div>
+                <div class="popup-body" style="display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;">
+                    <!-- Sub Tabs -->
+                    <div style="display:flex; gap:0; border-bottom:1px solid #e5e7eb; margin-bottom:10px; flex-shrink:0;">
+                        <button type="button" id="biaya-pengeluaran-select-tab-barang" class="sub-tab-btn active" onclick="switchBiayaPengeluaranSelectTab('barang')" style="flex:1;padding:8px;border:none;border-bottom:3px solid #ea580c;background:#fff;color:#ea580c;font-weight:600;font-size:0.85rem;cursor:pointer;">Barang &amp; Bahan</button>
+                        <button type="button" id="biaya-pengeluaran-select-tab-lain" class="sub-tab-btn" onclick="switchBiayaPengeluaranSelectTab('lain')" style="flex:1;padding:8px;border:none;border-bottom:3px solid transparent;background:#f3f4f6;color:#6b7280;font-size:0.85rem;cursor:pointer;">Biaya Lainnya</button>
+                    </div>
+                    <div style="margin-bottom:10px;flex-shrink:0;">
+                        <div style="font-size:0.75rem;color:#6b7280;margin-bottom:8px;">Cari</div>
+                        <input type="text" id="biaya-pengeluaran-search" placeholder="Ketik nama..." style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;" oninput="renderBiayaPengeluaranSelectList()" />
+                    </div>
+                    <div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;">
+                        <div id="biaya-pengeluaran-select-items" style="border:1px solid #e5e7eb;border-radius:8px;min-height:0;"></div>
+                    </div>
+                    <div id="biaya-pengeluaran-select-count" style="font-size:0.75rem;color:#6b7280;margin-top:6px;flex-shrink:0;"></div>
+                </div>
+                <div class="popup-actions" style="margin-top:12px;">
+                    <button onclick="closeBiayaPengeluaranSelectPopup()" style="padding:8px 16px; background:#e5e7eb; color:#374151; border:none; border-radius:6px; cursor:pointer;">Batal</button>
+                    <button class="btn-simpan" onclick="confirmBiayaPengeluaranSelect()" style="padding:8px 16px;">Pilih</button>
+                </div>
+            </div>
+        </div>
+
         <!-- Floating Edit Kategori Popup -->
         <div id="kategori-edit-popup" class="popup-overlay popup-hidden" onclick="closeKategoriEditPopup()">
             <div class="popup-box" onclick="event.stopPropagation()">
@@ -466,14 +526,10 @@
                     <h3>Pengeluaran Biaya Lainnya</h3>
                     <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
                         <input type="text" id="pengeluaran-nama" placeholder="" style="flex:1;" />
-                        <div class="price-row">
-                            <input type="text" inputmode="decimal" id="pengeluaran-nominal" placeholder="Nominal (opsional)" onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
-                            <button type="button" onclick="kaliSeribu(document.getElementById('pengeluaran-nominal'))">×1000</button>
-                        </div>
                         <button class="btn-primary" onclick="tambahPengeluaran('lain')" style="width:100%;">+ Simpan</button>
                     </div>
-                    <div id="pengeluaran-list-lain" style="margin-top:12px;"></div>
                 </div>
+                <div id="pengeluaran-list-lain" style="margin-top:12px;"></div>
             </div>
 
             <div id="pengeluaran-section-barang" style="display:none;">
@@ -481,14 +537,10 @@
                     <h3>Pengeluaran Barang &amp; Bahan</h3>
                     <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
                         <input type="text" id="pengeluaran-barang-nama" placeholder="Nama barang / bahan" style="flex:1;" />
-                        <div class="price-row">
-                            <input type="text" inputmode="decimal" id="pengeluaran-barang-nominal" placeholder="Nominal (contoh: 10 = 10.000)" onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
-                            <button type="button" onclick="kaliSeribu(document.getElementById('pengeluaran-barang-nominal'))">×1000</button>
-                        </div>
                         <button class="btn-primary" onclick="tambahPengeluaran('barang')" style="width:100%;">+ Simpan</button>
                     </div>
-                    <div id="pengeluaran-list-barang" style="margin-top:12px;"></div>
                 </div>
+                <div id="pengeluaran-list-barang" style="margin-top:12px;"></div>
             </div>
         </div>
 
@@ -661,6 +713,19 @@
     </div>
 
     <script type="module" src="script.js"></script>
+    <div id="voice-disambig-popup" class="popup-overlay popup-hidden" onclick="closeVoiceDisambig()">
+        <div class="popup-box" onclick="event.stopPropagation()">
+            <div class="popup-title">Pilih Varian / Menu</div>
+            <div class="popup-body">
+                <div id="voice-disambig-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+            <div class="popup-actions" style="margin-top:12px;">
+                <button onclick="closeVoiceDisambig()">Batal</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="voice-control.js"></script>
 </body>
 
 </html>

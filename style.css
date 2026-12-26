@@ -286,6 +286,9 @@ button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; tr
 .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
 .stat-box { background: #fff7ed; border: 1px solid #fed7aa; padding: 12px; border-radius: 10px; }
 .stat-box.green { background: #f0fdf4; border-color: #bbf7d0; }
+.stat-box.red { background: #fef2f2; border-color: #fecaca; }
+.stat-box.blue { background: #eff6ff; border-color: #bfdbfe; }
+.stat-box.orange { background: #fff7ed; border-color: #fdba74; }
 .stat-label { font-size: 0.75rem; color: #6b7280; }
 .stat-val { font-size: 1.1rem; font-weight: 700; margin-top: 4px; }
 .tx-item { padding: 10px 0; border-bottom: 1px solid #f3f4f6; font-size: 0.85rem; }
@@ -620,4 +623,28 @@ nav span { font-size: 1.2rem; }
   right: 0 !important;
   margin-bottom: 4px !important;
   z-index: 100 !important;
+}
+.voice-ptt-btn {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.voice-ptt-btn.voice-listening {
+  background: #fff;
+  color: #ea580c;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.45);
+}
+.voice-option-btn {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  border-radius: 8px;
+  color: #1f2937;
+  font-size: 0.9rem;
 }
