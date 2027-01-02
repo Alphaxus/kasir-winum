@@ -25,14 +25,13 @@
         <div class="channel-group vertical">
             <button class="channel-btn active" onclick="setChannelView('Offline', this)">🏪 Offline</button>
             <button class="channel-btn" onclick="setChannelView('Online', this)">🟢 Online</button>
-            <button class="channel-btn" onclick="switchTab('aplikasi')">📱 Aplikasi</button>
+            <button class="channel-btn" id="btn-aplikasi" onclick="switchTab('aplikasi')">📱 Aplikasi</button>
             <button class="channel-btn" onclick="switchTab('pengeluaran', this)">💸 Pengeluaran</button>
             <button class="channel-btn" onclick="openQuickMenuForm()">🏷️ Kategori Menu</button>
         </div>
     </div>
 
     <header>
-        
         <div style="display: flex; align-items: center; gap: 12px;">
             <button class="mobile-menu-btn" onclick="toggleSidebar()">➔</button>
             <div>
@@ -51,7 +50,6 @@
     </header>
 
     <div class="container">
-        <!-- Indikator mode saat ini -->
         <div id="channel-indicator"
             style="margin-bottom:12px; font-size:0.85rem; color:#6b7280; padding:8px 12px; background:#f3f4f6; border-radius:8px; display:inline-block; width:100%;">
             <strong>Mode:</strong> <span id="channel-mode-text">Offline</span>
@@ -59,7 +57,6 @@
 
         <!-- TAB 1: KASIR -->
         <div id="tab-kasir" class="tab-content active">
-            <!-- Pilih Pelanggan (hanya di Offline) -->
             <div id="customer-selector-offline"
                 style="margin-bottom:12px; padding:10px 12px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; width:100%; position:relative; pointer-events:auto;">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -75,9 +72,7 @@
                     style="display:none; max-height:240px; overflow-y:auto; border:1px solid #e5e7eb; border-radius:8px; background:#fff; z-index:9999; position:absolute; top:100%; left:0; right:0; box-shadow:0 8px 24px rgba(0,0,0,0.15); margin-top:6px; min-width:250px;">
                     <div style="padding:8px 12px; border-bottom:1px solid #f3f4f6; font-size:0.8rem; color:#6b7280;">
                         Pilih pelanggan</div>
-                    <div id="customer-dropdown-items" style="pointer-events:auto;">
-                        <!-- diisi oleh JS -->
-                    </div>
+                    <div id="customer-dropdown-items" style="pointer-events:auto;"></div>
                     <div style="padding:8px 12px; font-size:0.8rem; color:#6b7280; border-top:1px solid #f3f4f6;">
                         <button onclick="resetCustomer()"
                             style="width:100%; background:none; border:none; color:#dc2626; font-weight:600; cursor:pointer;">Reset
@@ -87,7 +82,6 @@
             </div>
 
             <div class="card">
-                <!-- Kasir Offline View -->
                 <div id="kasir-offline-view" style="display:block;">
                     <h3>Pilih Menu</h3>
                     <div class="menu-categories">
@@ -99,33 +93,24 @@
                             </div>
                         </div>
                         <div class="menu-category-column">
-                            <div class="menu-category-dropdown-wrapper"
-                                style="position:relative; display:inline-block; width:100%;">
+                            <div class="menu-category-dropdown-wrapper" style="position:relative; display:inline-block; width:100%;">
                                 <div class="menu-dropdown-overlay" id="menu-makanan-list" style="display:none;">
-                                    <input type="text" class="menu-search" placeholder="Cari makanan..."
-                                        oninput="filterMenu('makanan', this.value)">
-                                    <div class="menu-items-list" id="menu-makanan-items">
-                                        <p style="color:#9ca3af; font-size:0.85rem;">Gunakan tombol "+ Tambah Menu" untuk memilih makanan dan minuman.</p>
-                                    </div>
+                                    <input type="text" class="menu-search" placeholder="Cari makanan..." oninput="filterMenu('makanan', this.value)">
+                                    <div class="menu-items-list" id="menu-makanan-items"></div>
                                 </div>
                             </div>
                         </div>
                         <div class="menu-category-column">
-                            <div class="menu-category-dropdown-wrapper"
-                                style="position:relative; display:inline-block; width:100%;">
+                            <div class="menu-category-dropdown-wrapper" style="position:relative; display:inline-block; width:100%;">
                                 <div class="menu-dropdown-overlay" id="menu-minuman-list" style="display:none;">
-                                    <input type="text" class="menu-search" placeholder="Cari minuman..."
-                                        oninput="filterMenu('minuman', this.value)">
-                                    <div class="menu-items-list" id="menu-minuman-items">
-                                        <p style="color:#9ca3af; font-size:0.85rem;">Gunakan tombol "+ Tambah Menu" untuk memilih makanan dan minuman.</p>
-                                    </div>
+                                    <input type="text" class="menu-search" placeholder="Cari minuman..." oninput="filterMenu('minuman', this.value)">
+                                    <div class="menu-items-list" id="menu-minuman-items"></div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Kasir Online View -->
                 <div id="kasir-online-view" style="display:none;">
                     <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px; margin-bottom:12px;">
                         <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end;">
@@ -159,26 +144,18 @@
                             </div>
                         </div>
                         <div class="menu-category-column">
-                            <div class="menu-category-dropdown-wrapper"
-                                style="position:relative; display:inline-block; width:100%;">
+                            <div class="menu-category-dropdown-wrapper" style="position:relative; display:inline-block; width:100%;">
                                 <div class="menu-dropdown-overlay" id="menu-makanan-items-list" style="display:none;">
-                                    <input type="text" class="menu-search" placeholder="Cari makanan..."
-                                        oninput="filterMenu('makanan', this.value)">
-                                    <div class="menu-items-list" id="menu-makanan-items-online">
-                                        <p style="color:#9ca3af; font-size:0.85rem;">Gunakan tombol "+ Tambah Menu" untuk memilih makanan dan minuman.</p>
-                                    </div>
+                                    <input type="text" class="menu-search" placeholder="Cari makanan..." oninput="filterMenu('makanan', this.value)">
+                                    <div class="menu-items-list" id="menu-makanan-items-online"></div>
                                 </div>
                             </div>
                         </div>
                         <div class="menu-category-column">
-                            <div class="menu-category-dropdown-wrapper"
-                                style="position:relative; display:inline-block; width:100%;">
+                            <div class="menu-category-dropdown-wrapper" style="position:relative; display:inline-block; width:100%;">
                                 <div class="menu-dropdown-overlay" id="menu-minuman-items-list" style="display:none;">
-                                    <input type="text" class="menu-search" placeholder="Cari minuman..."
-                                        oninput="filterMenu('minuman', this.value)">
-                                    <div class="menu-items-list" id="menu-minuman-items-online">
-                                        <p style="color:#9ca3af; font-size:0.85rem;">Gunakan tombol "+ Tambah Menu" untuk memilih makanan dan minuman.</p>
-                                    </div>
+                                    <input type="text" class="menu-search" placeholder="Cari minuman..." oninput="filterMenu('minuman', this.value)">
+                                    <div class="menu-items-list" id="menu-minuman-items-online"></div>
                                 </div>
                             </div>
                         </div>
@@ -193,7 +170,6 @@
                 <div id="cart-discount" style="display:none;"></div>
                 <div class="total-box"><span>Total</span><div style="display:flex;align-items:center;gap:8px;"><span id="cart-total">Rp 0</span><select id="offline-payment-method" style="width:auto;min-width:115px;padding:6px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;"><option value="">-- Pilih Pembayaran --</option></select></div></div>
 
-                <!-- Offline: input uang diterima & kembalian -->
                 <div id="cart-offline-section" style="display:flex; flex-direction:column; gap:6px;">
                     <div class="price-row">
                         <input type="text" inputmode="decimal" id="cash-paid" placeholder="Uang diterima (contoh: 12 = 12.000)"
@@ -203,7 +179,6 @@
                     <div id="change-display" style="font-size:0.9rem; color:#16a34a; font-weight:600; margin-bottom:10px;"></div>
                 </div>
 
-                <!-- Online: total setelah potongan (admin isi manual, wajib) -->
                 <div id="cart-online-section" style="display:none; flex-direction:column; gap:2px;">
                     <div style="font-size:0.75rem; color:#6b7280;">Total Setelah Potongan <span style="color:#dc2626;">*</span></div>
                     <div class="price-row">
@@ -229,10 +204,8 @@
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
                     <h3 style="margin:0;">Laporan Penjualan</h3>
                     <div style="display:flex; gap:8px; align-items:center;">
-                        <input type="date" id="filter-date" style="width:auto; margin:0; padding:6px 10px;"
-                            onchange="renderLaporan()" />
-                        <select id="filter-channel" style="width:auto; margin:0; padding:6px 10px; border:1px solid #d1d5db; border-radius:6px;"
-                            onchange="renderLaporan()">
+                        <input type="date" id="filter-date" style="width:auto; margin:0; padding:6px 10px;" onchange="renderLaporan()" />
+                        <select id="filter-channel" style="width:auto; margin:0; padding:6px 10px; border:1px solid #d1d5db; border-radius:6px;" onchange="renderLaporan()">
                             <option value="all">Semua (Offline + Online)</option>
                             <option value="Offline">Hanya Offline</option>
                             <option value="Online">Hanya Online</option>
@@ -272,21 +245,15 @@
                 <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px;">
                     <select id="new-menu-category" style="flex:1;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;"></select>
                 </div>
-                
-                <!-- Checkbox Varian -->
                 <div style="margin-bottom:10px; display:flex; align-items:center; gap:8px;">
                     <input type="checkbox" id="new-menu-has-variant" onchange="toggleVariantFields('main')" style="width:18px; height:18px; accent-color:#ea580c; margin:0;" />
                     <label for="new-menu-has-variant" style="font-size:0.9rem; font-weight:600; color:#374151; cursor:pointer;">Varian</label>
                     <span style="font-size:0.75rem; color:#6b7280;">Centang untuk menambah varian (misal: Pedas, Manis, dll)</span>
                 </div>
-
-                <!-- Default Price (shown when no variant) -->
                 <div id="new-menu-price-wrapper" class="price-row">
                     <input type="text" inputmode="decimal" id="new-menu-price" placeholder="Harga Default / Offline (contoh: 12 = 12.000)" onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
                     <button type="button" onclick="kaliSeribu(document.getElementById('new-menu-price'))">×1000</button>
                 </div>
-
-                <!-- Variant Fields (shown when variant checked) -->
                 <div id="new-menu-variants-wrapper" style="display:none; margin-top:8px;">
                     <div style="font-size:0.75rem; color:#6b7280; margin-bottom:8px; font-weight:600;">Daftar Varian</div>
                     <div id="new-menu-variants-container"></div>
@@ -294,19 +261,13 @@
                         <span style="font-size:1rem;">+</span> Tambah Varian
                     </button>
                 </div>
-
-                <!-- Bar Diskon -->
                 <div class="diskon-bar" style="display:flex; align-items:center; gap:8px; margin:12px 0; padding:10px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:10px;">
                     <button type="button" id="btn-diskon-add" onclick="openMenuMultiPopup('Makanan', 'diskon')" style="flex:1; padding:10px 14px; background:#ea580c; color:#fff; border:none; border-radius:8px; font-weight:700; font-size:0.95rem; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
                         Diskon <span style="font-size:1.15rem;">+</span>
                     </button>
-                    <button type="button" id="btn-diskon-eye" onclick="toggleDiskonView('main')" style="width:44px; height:44px; background:#d97706; color:#fff; border:none; border-radius:8px; font-size:1.4rem; display:none; align-items:center; justify-content:center; cursor:pointer;" title="Lihat item diskon">
-                        👁️
-                    </button>
+                    <button type="button" id="btn-diskon-eye" onclick="toggleDiskonView('main')" style="width:44px; height:44px; background:#d97706; color:#fff; border:none; border-radius:8px; font-size:1.4rem; display:none; align-items:center; justify-content:center; cursor:pointer;" title="Lihat item diskon">👁️</button>
                     <span id="diskon-count" style="font-size:0.8rem; color:#92400e; font-weight:600; margin-left:auto;">0 item</span>
                 </div>
-
-                <!-- Nominal Diskon per Item -->
                 <div id="diskon-amount-wrapper" style="display:none; margin-top:8px;">
                     <div style="font-size:0.75rem; color:#6b7280; margin-bottom:4px;">Nominal Diskon per Item</div>
                     <div class="price-row">
@@ -314,7 +275,6 @@
                         <button type="button" onclick="kaliSeribu(document.getElementById('diskon-amount'))">×1000</button>
                     </div>
                 </div>
-
                 <div id="diskon-panel" style="display:none; margin-top:8px; padding:10px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:10px; max-height:260px; overflow-y:auto;">
                     <div style="font-size:0.75rem; color:#6b7280; margin-bottom:6px; font-weight:600;">Item Diskon (target yang akan dikurangi harganya)</div>
                     <div id="diskon-items-list"></div>
@@ -322,29 +282,19 @@
                         <button type="button" onclick="hapusSemuaDiskon()" style="flex:1; padding:8px; background:#fee2e2; color:#dc2626; border:none; border-radius:6px; font-size:0.85rem; cursor:pointer;">Hapus Semua</button>
                     </div>
                 </div>
-
                 <button class="btn-primary" onclick="tambahMenu()">+ Tambah Menu</button>
             </div>
-
             <h3>Daftar Menu Tersimpan</h3>
             <div id="menu-list-manage"></div>
         </div>
 
-        <!-- TAB 4: HARGA (GABUNGAN PELANGGAN & HARGA ONLINE) -->
+        <!-- TAB 4: HARGA -->
         <div id="tab-harga" class="tab-content">
-            <!-- Sub-tab switcher (muncul saat Mode Offline, disembunyikan saat Mode Online) -->
             <div id="harga-subtab-bar" style="display:flex; gap:8px; margin-bottom:12px;">
-                <button type="button" id="subbtn-harga-pelanggan" class="main-filter-btn active" onclick="switchHargaSubtab('pelanggan')">
-                    👥 Pelanggan & Harga
-                </button>
-                <button type="button" id="subbtn-harga-online" class="main-filter-btn" onclick="switchHargaSubtab('online')">
-                    🌐 Harga Online
-                </button>
+                <button type="button" id="subbtn-harga-pelanggan" class="main-filter-btn active" onclick="switchHargaSubtab('pelanggan')">👥 Pelanggan & Harga</button>
+                <button type="button" id="subbtn-harga-online" class="main-filter-btn" onclick="switchHargaSubtab('online')">🌐 Harga Online</button>
             </div>
-
-            <!-- BAGIAN 1: DATA PELANGGAN & UBAH HARGA PELANGGAN (Khusus Mode Offline) -->
             <div id="harga-section-pelanggan">
-                <!-- View: Daftar Pelanggan -->
                 <div id="customer-list-view">
                     <div class="card">
                         <h3>Data Pelanggan</h3>
@@ -354,8 +304,6 @@
                         <div id="customer-list"></div>
                     </div>
                 </div>
-
-                <!-- View: Edit Harga Pelanggan (halaman terpisah) -->
                 <div id="customer-price-editor-view" style="display:none;">
                     <div class="card">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -373,15 +321,10 @@
                     </div>
                 </div>
             </div>
-
-            <!-- BAGIAN 2: ATUR HARGA ONLINE MASSAL (Tampil di Mode Offline maupun Online) -->
             <div id="harga-section-online" style="display:none;">
                 <div class="card">
                     <h3 style="margin-bottom:6px;">Atur Harga Pesanan Online</h3>
-                    <p style="font-size:0.78rem; color:#6b7280; margin-top:0; margin-bottom:12px;">
-                        Secara default harga Online sama dengan Harga Offline. Ubah angka di bawah jika harga pesanan online berbeda (tidak mengubah harga offline).
-                    </p>
-
+                    <p style="font-size:0.78rem; color:#6b7280; margin-top:0; margin-bottom:12px;">Secara default harga Online sama dengan Harga Offline. Ubah angka di bawah jika harga pesanan online berbeda (tidak mengubah harga offline).</p>
                     <input type="text" id="bulk-price-search" placeholder="Cari nama menu..." oninput="renderBulkOnlinePriceList()" style="margin-bottom:8px;" />
                     <div style="display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap;">
                         <button type="button" class="subcat-chip active" id="bp-filter-all" onclick="setBulkPriceCat('all', this)">Semua</button>
@@ -389,7 +332,6 @@
                         <button type="button" class="subcat-chip" id="bp-filter-minuman" onclick="setBulkPriceCat('Minuman', this)">Minuman</button>
                     </div>
                     <div id="bp-subcat-filters" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;"></div>
-
                     <div id="bulk-online-price-list" style="display:flex; flex-direction:column; gap:8px; max-height:55vh; overflow-y:auto; padding-right:2px;"></div>
                 </div>
             </div>
@@ -439,7 +381,35 @@
             </div>
         </div>
 
-        <!-- Floating Popup: Tambah Biaya Pengeluaran dari Rekap -->
+        <!-- TAB 7: PENGELUARAN -->
+        <div id="tab-pengeluaran" class="tab-content">
+            <div id="pengeluaran-subtab-bar" style="display:flex; gap:8px; margin-bottom:12px;">
+                <button type="button" id="subbtn-pengeluaran-lain" class="main-filter-btn active" onclick="switchPengeluaranSubtab('lain')">Biaya Lainnya</button>
+                <button type="button" id="subbtn-pengeluaran-barang" class="main-filter-btn" onclick="switchPengeluaranSubtab('barang')">Barang &amp; Bahan</button>
+            </div>
+            <div id="pengeluaran-section-lain">
+                <div class="card">
+                    <h3>Pengeluaran Biaya Lainnya</h3>
+                    <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
+                        <input type="text" id="pengeluaran-nama" placeholder="Nama biaya lainnya (contoh: plastik, gas)" style="flex:1;" />
+                        <button class="btn-primary" onclick="tambahPengeluaran('lain')" style="width:100%;">+ Simpan</button>
+                    </div>
+                </div>
+                <div id="pengeluaran-list-lain" style="margin-top:12px;"></div>
+            </div>
+            <div id="pengeluaran-section-barang" style="display:none;">
+                <div class="card">
+                    <h3>Pengeluaran Barang &amp; Bahan</h3>
+                    <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
+                        <input type="text" id="pengeluaran-barang-nama" placeholder="Nama barang / bahan" style="flex:1;" />
+                        <button class="btn-primary" onclick="tambahPengeluaran('barang')" style="width:100%;">+ Simpan</button>
+                    </div>
+                </div>
+                <div id="pengeluaran-list-barang" style="margin-top:12px;"></div>
+            </div>
+        </div>
+
+        <!-- Popups -->
         <div id="biaya-pengeluaran-popup" class="popup-overlay popup-hidden" onclick="closeBiayaPengeluaranPopup()">
             <div class="popup-box" onclick="event.stopPropagation()">
                 <div class="popup-title">Tambah Biaya Pengeluaran</div>
@@ -448,6 +418,23 @@
                         <div style="font-size:0.75rem;color:#6b7280;margin-bottom:4px;">Pilih Barang &amp; Bahan</div>
                         <button type="button" id="biaya-pengeluaran-item" onclick="event.stopPropagation(); openBiayaPengeluaranSelectPopup()" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem; text-align:left; background:#fff; cursor:pointer;">Pilih Barang &amp; Bahan</button>
                         <div id="biaya-pengeluaran-selected-items" style="margin-top:8px;"></div>
+                    </div>
+                    <div style="margin-bottom:10px;">
+                        <button type="button" id="biaya-pengeluaran-new-btn" onclick="openBiayaPengeluaranNewForm()" style="width:100%;padding:8px;background:#fff7ed;color:#ea580c;border:1px dashed #fdba74;border-radius:6px;font-size:0.82rem;font-weight:600;cursor:pointer;">+ Tambah Barang / Biaya Baru</button>
+                        <div id="biaya-pengeluaran-new-form" style="display:none;margin-top:6px;padding:8px;border:1px solid #e5e7eb;border-radius:8px;background:#f9fafb;">
+                            <div style="font-size:0.75rem;color:#6b7280;margin-bottom:6px;">Tambah Barang / Biaya Pengeluaran Baru</div>
+                            <div style="margin-bottom:6px;">
+                                <select id="biaya-pengeluaran-new-subtab" style="width:100%;margin:0;padding:8px;font-size:0.85rem;">
+                                    <option value="barang">Barang &amp; Bahan</option>
+                                    <option value="lain">Biaya Lainnya</option>
+                                </select>
+                            </div>
+                            <div style="display:flex;gap:6px;">
+                                <input type="text" id="biaya-pengeluaran-new-nama" placeholder="Nama barang / biaya" style="flex:1;min-width:0;margin:0;padding:8px;font-size:0.85rem;" onkeydown="if(event.key==='Enter'){event.preventDefault();simpanBiayaPengeluaranBaru();}" />
+                                <button type="button" onclick="simpanBiayaPengeluaranBaru()" style="padding:8px 12px;background:#ea580c;color:#fff;border:none;border-radius:6px;font-size:0.8rem;font-weight:600;cursor:pointer;white-space:nowrap;">Simpan</button>
+                                <button type="button" onclick="closeBiayaPengeluaranNewForm()" title="Batal" style="padding:8px 10px;background:#e5e7eb;color:#374151;border:none;border-radius:6px;font-size:0.8rem;cursor:pointer;">✕</button>
+                            </div>
+                        </div>
                     </div>
                     <div style="margin-bottom:10px; text-align:right; font-size:0.8rem; color:#6b7280;" id="biaya-pengeluaran-total-display"></div>
                 </div>
@@ -458,12 +445,10 @@
             </div>
         </div>
 
-        <!-- Popup: Pilih Barang & Bahan dan Biaya Lainnya (sama dengan panel Pilih Menu di Kasir) -->
-        <div id="biaya-pengeluaran-select-popup" class="popup-overlay popup-hidden" onclick="closeBiayaPengeluaranSelectPopup()">
+        <div id="biaya-pengeluaran-select-popup" class="popup-overlay popup-hidden" style="z-index:2100;" onclick="closeBiayaPengeluaranSelectPopup()">
             <div class="popup-box" onclick="event.stopPropagation()">
                 <div class="popup-title">Pilih Barang &amp; Bahan / Biaya Lainnya</div>
                 <div class="popup-body" style="display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;">
-                    <!-- Sub Tabs -->
                     <div style="display:flex; gap:0; border-bottom:1px solid #e5e7eb; margin-bottom:10px; flex-shrink:0;">
                         <button type="button" id="biaya-pengeluaran-select-tab-barang" class="sub-tab-btn active" onclick="switchBiayaPengeluaranSelectTab('barang')" style="flex:1;padding:8px;border:none;border-bottom:3px solid #ea580c;background:#fff;color:#ea580c;font-weight:600;font-size:0.85rem;cursor:pointer;">Barang &amp; Bahan</button>
                         <button type="button" id="biaya-pengeluaran-select-tab-lain" class="sub-tab-btn" onclick="switchBiayaPengeluaranSelectTab('lain')" style="flex:1;padding:8px;border:none;border-bottom:3px solid transparent;background:#f3f4f6;color:#6b7280;font-size:0.85rem;cursor:pointer;">Biaya Lainnya</button>
@@ -484,7 +469,6 @@
             </div>
         </div>
 
-        <!-- Floating Edit Kategori Popup -->
         <div id="kategori-edit-popup" class="popup-overlay popup-hidden" onclick="closeKategoriEditPopup()">
             <div class="popup-box" onclick="event.stopPropagation()">
                 <div class="popup-title">Edit Kategori</div>
@@ -509,42 +493,6 @@
             </div>
         </div>
 
-        <!-- TAB 7: PENGELUARAN -->
-        <div id="tab-pengeluaran" class="tab-content">
-            <!-- Sub-tab switcher -->
-            <div id="pengeluaran-subtab-bar" style="display:flex; gap:8px; margin-bottom:12px;">
-                <button type="button" id="subbtn-pengeluaran-lain" class="main-filter-btn active" onclick="switchPengeluaranSubtab('lain')">
-                    Biaya Lainnya
-                </button>
-                <button type="button" id="subbtn-pengeluaran-barang" class="main-filter-btn" onclick="switchPengeluaranSubtab('barang')">
-                    Barang &amp; Bahan
-                </button>
-            </div>
-
-            <div id="pengeluaran-section-lain">
-                <div class="card">
-                    <h3>Pengeluaran Biaya Lainnya</h3>
-                    <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
-                        <input type="text" id="pengeluaran-nama" placeholder="" style="flex:1;" />
-                        <button class="btn-primary" onclick="tambahPengeluaran('lain')" style="width:100%;">+ Simpan</button>
-                    </div>
-                </div>
-                <div id="pengeluaran-list-lain" style="margin-top:12px;"></div>
-            </div>
-
-            <div id="pengeluaran-section-barang" style="display:none;">
-                <div class="card">
-                    <h3>Pengeluaran Barang &amp; Bahan</h3>
-                    <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
-                        <input type="text" id="pengeluaran-barang-nama" placeholder="Nama barang / bahan" style="flex:1;" />
-                        <button class="btn-primary" onclick="tambahPengeluaran('barang')" style="width:100%;">+ Simpan</button>
-                    </div>
-                </div>
-                <div id="pengeluaran-list-barang" style="margin-top:12px;"></div>
-            </div>
-        </div>
-
-        <!-- Floating Edit Menu Popup -->
         <div id="menu-edit-popup" class="popup-overlay popup-hidden" onclick="closeMenuEditPopup()">
             <div class="popup-box" onclick="event.stopPropagation()">
                 <div class="popup-title">Edit Menu</div>
@@ -558,15 +506,11 @@
                         <div style="font-size:0.75rem;color:#6b7280;margin-bottom:4px;">Kategori</div>
                         <select id="menu-edit-category" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;"></select>
                     </div>
-                    
-                    <!-- Checkbox Varian (Edit) -->
                     <div style="margin-bottom:10px; display:flex; align-items:center; gap:8px;">
                         <input type="checkbox" id="menu-edit-has-variant" onchange="toggleVariantFields('edit')" style="width:18px; height:18px; accent-color:#ea580c; margin:0;" />
                         <label for="menu-edit-has-variant" style="font-size:0.9rem; font-weight:600; color:#374151; cursor:pointer;">Varian</label>
                         <span style="font-size:0.75rem; color:#6b7280;">Centang untuk menambah varian</span>
                     </div>
-
-                    <!-- Default Price (shown when no variant) -->
                     <div id="menu-edit-price-wrapper" style="margin-bottom:12px;">
                         <div style="font-size:0.75rem;color:#6b7280;margin-bottom:4px;">Harga Default / Offline</div>
                         <div class="price-row">
@@ -574,8 +518,6 @@
                             <button type="button" onclick="kaliSeribu(document.getElementById('menu-edit-harga'))">×1000</button>
                         </div>
                     </div>
-
-                    <!-- Variant Fields (shown when variant checked) -->
                     <div id="menu-edit-variants-wrapper" style="display:none; margin-top:8px;">
                         <div style="font-size:0.75rem; color:#6b7280; margin-bottom:8px; font-weight:600;">Daftar Varian</div>
                         <div id="menu-edit-variants-container"></div>
@@ -583,19 +525,11 @@
                             <span style="font-size:1rem;">+</span> Tambah Varian
                         </button>
                     </div>
-
-                    <!-- Bar Diskon (Edit Menu) -->
                     <div class="diskon-bar" style="display:flex; align-items:center; gap:8px; margin:12px 0; padding:10px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:10px;">
-                        <button type="button" id="btn-diskon-add-edit" onclick="openMenuMultiPopup('Makanan', 'diskon')" style="flex:1; padding:10px 14px; background:#ea580c; color:#fff; border:none; border-radius:8px; font-weight:700; font-size:0.95rem; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
-                            Diskon <span style="font-size:1.15rem;">+</span>
-                        </button>
-                        <button type="button" id="btn-diskon-eye-edit" onclick="toggleDiskonView('edit')" style="width:44px; height:44px; background:#d97706; color:#fff; border:none; border-radius:8px; font-size:1.4rem; display:none; align-items:center; justify-content:center; cursor:pointer;" title="Lihat item diskon">
-                            👁️
-                        </button>
+                        <button type="button" id="btn-diskon-add-edit" onclick="openMenuMultiPopup('Makanan', 'diskon')" style="flex:1; padding:10px 14px; background:#ea580c; color:#fff; border:none; border-radius:8px; font-weight:700; font-size:0.95rem; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">Diskon <span style="font-size:1.15rem;">+</span></button>
+                        <button type="button" id="btn-diskon-eye-edit" onclick="toggleDiskonView('edit')" style="width:44px; height:44px; background:#d97706; color:#fff; border:none; border-radius:8px; font-size:1.4rem; display:none; align-items:center; justify-content:center; cursor:pointer;" title="Lihat item diskon">👁️</button>
                         <span id="diskon-count-edit" style="font-size:0.8rem; color:#92400e; font-weight:600; margin-left:auto;">0 item</span>
                     </div>
-
-                    <!-- Nominal Diskon per Item (Edit Menu) -->
                     <div id="diskon-amount-wrapper-edit" style="display:none; margin-top:8px;">
                         <div style="font-size:0.75rem; color:#6b7280; margin-bottom:4px;">Nominal Diskon per Item</div>
                         <div class="price-row">
@@ -603,7 +537,6 @@
                             <button type="button" onclick="kaliSeribu(document.getElementById('diskon-amount-edit'))">×1000</button>
                         </div>
                     </div>
-
                     <div id="diskon-panel-edit" style="display:none; margin-top:8px; padding:10px 12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:10px; max-height:260px; overflow-y:auto;">
                         <div style="font-size:0.75rem; color:#6b7280; margin-bottom:6px; font-weight:600;">Item Diskon (target yang akan dikurangi harganya)</div>
                         <div id="diskon-items-list-edit"></div>
@@ -620,7 +553,6 @@
         </div>
     </div>
 
-    <!-- Navigasi Bawah -->
     <nav>
         <button class="active" onclick="switchTab('kasir', this)"><span>🧾</span>Kasir</button>
         <button onclick="switchTab('rekap', this)"><span>📊</span>Rekap</button>
@@ -628,14 +560,13 @@
         <button onclick="switchTab('harga', this)" id="btn-harga"><span>💰</span>Harga</button>
     </nav>
 
-    <!-- Popup Edit Harga (untuk keranjang & harga pelanggan) -->
     <div id="edit-price-popup" class="popup-overlay" style="display:none;" onclick="closeEditPrice()">
         <div class="popup-box" onclick="event.stopPropagation()">
             <div class="popup-title">Edit Harga</div>
             <div class="popup-body">
                 <div id="edit-price-langganan-label" style="font-size:0.8rem; color:#6b7280; margin-bottom:8px;"></div>
                 <div class="price-row">
-                    <input type="text" inputmode="decimal" id="edit-price-input" placeholder="Masukkan harga baru (contoh: 12 = 12.000)" autofocus onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
+                    <input type="text" inputmode="decimal" id="edit-price-input" placeholder="Masukkan harga baru (contoh: 12 = 12.000)" onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" />
                     <button type="button" onclick="kaliSeribu(document.getElementById('edit-price-input'))">×1000</button>
                 </div>
             </div>
@@ -648,7 +579,6 @@
 
     <div id="popup-backdrop" class="popup-backdrop" style="display:none;" onclick="closeEditPrice()"></div>
 
-    <!-- Multi-select Menu Popup -->
     <div id="menu-multi-popup" class="popup-overlay popup-hidden" onclick="closeMenuMultiPopup()">
         <div class="popup-box" onclick="event.stopPropagation()">
             <div class="popup-title">Pilih Menu</div>
@@ -660,7 +590,6 @@
                         <button type="button" class="main-filter-btn" onclick="setMenuMultiGroup('Minuman', this)">🥤 Minuman</button>
                     </div>
                 </div>
-
                 <div id="menu-multi-step-subcat" style="margin-bottom:10px;flex-shrink:0;">
                     <div style="font-size:0.75rem;color:#6b7280;margin-bottom:6px;">Filter Jenis Kategori</div>
                     <div id="menu-multi-subcat-filters" style="display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding-bottom:6px;"></div>
@@ -669,16 +598,12 @@
                         <span>Pilih semua yang tampil</span>
                     </label>
                 </div>
-
                 <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-shrink:0;">
-                    <input type="text" id="menu-multi-search" placeholder="Cari nama menu..." oninput="renderMenuMultiList()"
-                        style="flex:1;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;margin:0;" />
+                    <input type="text" id="menu-multi-search" placeholder="Cari nama menu..." oninput="renderMenuMultiList()" style="flex:1;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;margin:0;" />
                 </div>
-
                 <div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;">
                     <div id="menu-multi-items" style="border:1px solid #e5e7eb;border-radius:8px;min-height:0;"></div>
                 </div>
-
                 <div id="menu-multi-count" style="font-size:0.75rem;color:#6b7280;margin-top:6px;flex-shrink:0;"></div>
             </div>
             <div class="popup-actions" style="margin-top:12px;">
@@ -688,7 +613,6 @@
         </div>
     </div>
 
-    <!-- Variant Selector Popup -->
     <div id="variant-selector-popup" class="popup-overlay popup-hidden" onclick="closeVariantSelector()">
         <div class="popup-box" onclick="event.stopPropagation()">
             <div class="popup-title">Pilih Varian</div>
@@ -702,7 +626,6 @@
         </div>
     </div>
 
-    <!-- Modal Detail Diskon Keranjang -->
     <div id="cart-discount-modal" class="popup-overlay" style="display:none;" onclick="closeCartDiscountDetail()">
         <div class="popup-box" onclick="event.stopPropagation()">
             <div class="popup-title">Detail Diskon</div>
@@ -712,7 +635,6 @@
         </div>
     </div>
 
-    <script type="module" src="script.js"></script>
     <div id="voice-disambig-popup" class="popup-overlay popup-hidden" onclick="closeVoiceDisambig()">
         <div class="popup-box" onclick="event.stopPropagation()">
             <div class="popup-title">Pilih Varian / Menu</div>
@@ -725,6 +647,191 @@
         </div>
     </div>
 
+    <div id="tx-edit-popup" class="popup-overlay popup-hidden" onclick="closeEditTransaksi()">
+        <div class="popup-box" style="max-width:460px;" onclick="event.stopPropagation()">
+            <div class="popup-title">✏️ Edit Transaksi</div>
+            <div class="popup-body">
+                <input type="hidden" id="tx-edit-id" />
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                    <div>
+                        <div style="font-size:0.75rem; color:#6b7280; margin-bottom:4px;">Tanggal</div>
+                        <input type="date" id="tx-edit-date" style="margin-bottom:10px;" />
+                    </div>
+                    <div>
+                        <div style="font-size:0.75rem; color:#6b7280; margin-bottom:4px;">Jam</div>
+                        <input type="time" id="tx-edit-time" style="margin-bottom:10px;" />
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                    <div>
+                        <div style="font-size:0.75rem; color:#6b7280; margin-bottom:4px;">Jenis Order</div>
+                        <select id="tx-edit-channel" style="margin-bottom:10px;">
+                            <option value="Offline">Offline</option>
+                            <option value="Online">Online</option>
+                        </select>
+                    </div>
+                    <div>
+                        <div style="font-size:0.75rem; color:#6b7280; margin-bottom:4px;">Metode Pembayaran / Aplikasi</div>
+                        <input type="text" id="tx-edit-payment" placeholder="Tunai / GoFood / GrabFood" style="margin-bottom:10px;" />
+                    </div>
+                </div>
+                <div>
+                    <div style="font-size:0.75rem; color:#6b7280; margin-bottom:4px;">Nama Pelanggan</div>
+                    <input type="text" id="tx-edit-customer-name" placeholder="Nama pelanggan / Umum" style="margin-bottom:10px;" />
+                </div>
+                <div>
+                    <div style="font-size:0.75rem; color:#6b7280; margin-bottom:4px;">ID Pelanggan (opsional)</div>
+                    <input type="text" id="tx-edit-customer-id" placeholder="Contoh: WM01" style="margin-bottom:10px;" />
+                </div>
+
+                <div style="font-size:0.8rem; font-weight:700; color:#374151; margin:4px 0 6px 0;">Daftar Menu</div>
+                <div id="tx-edit-items"></div>
+                <div style="display:flex; gap:6px; margin:6px 0 10px 0;">
+                    <select id="tx-edit-add-menu" style="flex:1; min-width:0; margin:0; padding:8px; font-size:0.85rem;"></select>
+                    <button type="button" onclick="tambahItemEditTx()" style="padding:8px 12px; background:#e5e7eb; color:#374151; font-size:0.8rem; white-space:nowrap;">+ Tambah</button>
+                </div>
+                <div style="margin:0 0 12px 0;">
+                    <button type="button" id="tx-edit-new-menu-btn" onclick="openTxEditNewMenuForm()" style="width:100%; padding:8px; background:#fff7ed; color:#ea580c; border:1px dashed #fdba74; border-radius:6px; font-size:0.82rem; font-weight:600; cursor:pointer;">+ Tambah Makanan / Minuman Baru</button>
+                    <div id="tx-edit-new-menu-form" style="display:none; margin-top:6px; padding:8px; border:1px solid #e5e7eb; border-radius:8px; background:#f9fafb;">
+                        <div style="font-size:0.75rem; color:#6b7280; margin-bottom:6px;">Tambah Menu Baru</div>
+                        <div style="display:flex; gap:6px; margin-bottom:6px;">
+                            <select id="tx-edit-new-menu-group" onchange="updateTxEditNewMenuCategories()" style="flex:1; min-width:0; margin:0; padding:8px; font-size:0.85rem;">
+                                <option value="Makanan">🍔 Makanan</option>
+                                <option value="Minuman">🥤 Minuman</option>
+                            </select>
+                            <select id="tx-edit-new-menu-category" style="flex:1; min-width:0; margin:0; padding:8px; font-size:0.85rem;"></select>
+                        </div>
+                        <input type="text" id="tx-edit-new-menu-name" placeholder="Nama menu" style="width:100%; margin-bottom:6px; padding:8px; font-size:0.85rem;" />
+                        <div style="display:flex; gap:6px; margin-bottom:6px;">
+                            <input type="number" min="0" step="100" id="tx-edit-new-menu-price" placeholder="Harga (Rp)" style="flex:1; min-width:0; margin:0; padding:8px; font-size:0.85rem;" />
+                        </div>
+                        <div style="display:flex; gap:6px;">
+                            <button type="button" onclick="simpanTxEditNewMenu()" style="flex:1; padding:8px; background:#ea580c; color:#fff; border:none; border-radius:6px; font-size:0.8rem; font-weight:600; cursor:pointer;">Simpan &amp; Tambah ke Transaksi</button>
+                            <button type="button" onclick="closeTxEditNewMenuForm()" style="padding:8px 12px; background:#e5e7eb; color:#374151; border:none; border-radius:6px; font-size:0.8rem; cursor:pointer;">Batal</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="font-size:0.75rem; color:#6b7280; margin-bottom:4px;">Total Akhir (Rp) — bisa diubah manual</div>
+                <input type="number" min="0" step="100" id="tx-edit-total" style="font-weight:700; font-size:1.05rem; margin-bottom:6px;" />
+                <div id="tx-edit-total-info" style="font-size:0.72rem; color:#6b7280; margin-bottom:10px;"></div>
+            </div>
+            <div class="popup-actions" style="margin-top:10px;">
+                <button type="button" onclick="hapusTransaksiEdit()" style="background:#fee2e2; color:#dc2626;">Hapus</button>
+                <button type="button" onclick="closeEditTransaksi()">Batal</button>
+                <button type="button" class="btn-simpan" onclick="simpanEditTransaksi()">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="tx-item-picker-popup" class="popup-overlay popup-hidden" style="z-index:2100;" onclick="closeTxItemPicker()">
+        <div class="popup-box" style="max-width:420px;" onclick="event.stopPropagation()">
+            <div class="popup-title">Pilih Menu</div>
+            <div class="popup-body" style="display:flex; flex-direction:column; min-height:0;">
+                <div style="font-size:0.75rem; color:#6b7280; margin-bottom:8px; flex-shrink:0;">Ganti item: <b id="tx-item-picker-current" style="color:#374151;"></b></div>
+                <div style="display:flex; gap:8px; margin-bottom:8px; flex-shrink:0;">
+                    <button type="button" id="tx-picker-tab-Makanan" class="main-filter-btn picker-group-btn active" onclick="setTxPickerGroup('Makanan', this)">🍔 Makanan</button>
+                    <button type="button" id="tx-picker-tab-Minuman" class="main-filter-btn picker-group-btn" onclick="setTxPickerGroup('Minuman', this)">🥤 Minuman</button>
+                </div>
+                <input type="text" id="tx-picker-search" placeholder="Cari nama menu..." oninput="renderTxItemPickerList()" style="flex-shrink:0; margin-bottom:8px; padding:8px; font-size:0.9rem;" />
+                <div id="tx-picker-list" style="flex:1; min-height:160px; max-height:50vh; overflow-y:auto; border:1px solid #e5e7eb; border-radius:8px; background:#fff;"></div>
+            </div>
+            <div class="popup-actions" style="margin-top:10px;">
+                <button type="button" onclick="closeTxItemPicker()">Batal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Popup Edit Pengeluaran (baris rekap pengeluaran di tab Rekap) -->
+    <div id="pengeluaran-edit-popup" class="popup-overlay popup-hidden" onclick="closeEditPengeluaranRekap()">
+        <div class="popup-box" style="max-width:420px;" onclick="event.stopPropagation()">
+            <div class="popup-title">✏️ Edit Pengeluaran</div>
+            <div class="popup-body">
+                <input type="hidden" id="pengeluaran-edit-id" />
+                <input type="hidden" id="pengeluaran-edit-subtab" />
+                <div style="font-size:0.75rem; color:#6b7280; margin-bottom:4px;">Nama Pengeluaran</div>
+                <div style="display:flex; gap:6px; align-items:center; margin-bottom:8px;">
+                    <input type="text" id="pengeluaran-edit-nama" placeholder="Nama pengeluaran" readonly style="flex:1; min-width:0; margin:0; background:#f9fafb; color:#374151; cursor:default;" />
+                    <button type="button" onclick="openPengeluaranRekapItemPicker()" style="padding:8px 12px; background:#fff7ed; color:#ea580c; border:1px solid #fdba74; border-radius:6px; font-size:0.8rem; font-weight:600; white-space:nowrap; cursor:pointer;">✏️ Ubah</button>
+                </div>
+                <button type="button" id="pengeluaran-edit-new-btn" onclick="openPengeluaranEditNewForm()" style="width:100%; padding:8px; margin-bottom:10px; background:#fff7ed; color:#ea580c; border:1px dashed #fdba74; border-radius:6px; font-size:0.82rem; font-weight:600; cursor:pointer;">+ Tambah Pengeluaran Baru</button>
+                <div id="pengeluaran-edit-new-form" style="display:none; margin-bottom:10px; padding:8px; border:1px solid #e5e7eb; border-radius:8px; background:#f9fafb;">
+                    <div style="font-size:0.75rem; color:#6b7280; margin-bottom:6px;">Tambah Barang / Biaya Pengeluaran Baru</div>
+                    <div style="margin-bottom:6px;">
+                        <select id="pengeluaran-edit-new-subtab" style="width:100%; margin:0; padding:8px; font-size:0.85rem;">
+                            <option value="barang">Barang &amp; Bahan</option>
+                            <option value="lain">Biaya Lainnya</option>
+                        </select>
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                        <input type="text" id="pengeluaran-edit-new-nama" placeholder="Nama barang / biaya" style="flex:1; min-width:0; margin:0; padding:8px; font-size:0.85rem;" onkeydown="if(event.key==='Enter'){event.preventDefault();simpanPengeluaranEditBaru();}" />
+                        <button type="button" onclick="simpanPengeluaranEditBaru()" style="padding:8px 12px; background:#ea580c; color:#fff; border:none; border-radius:6px; font-size:0.8rem; font-weight:600; white-space:nowrap; cursor:pointer;">Simpan</button>
+                        <button type="button" onclick="closePengeluaranEditNewForm()" title="Batal" style="padding:8px 10px; background:#e5e7eb; color:#374151; border:none; border-radius:6px; font-size:0.8rem; cursor:pointer;">✕</button>
+                    </div>
+                </div>
+                <div style="font-size:0.75rem; color:#6b7280; margin-bottom:4px;">Nominal (Rp)</div>
+                <input type="number" min="0" step="100" id="pengeluaran-edit-nominal" style="margin-bottom:10px;" />
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                    <div>
+                        <div style="font-size:0.75rem; color:#6b7280; margin-bottom:4px;">Tanggal</div>
+                        <input type="date" id="pengeluaran-edit-date" style="margin-bottom:10px;" />
+                    </div>
+                    <div>
+                        <div style="font-size:0.75rem; color:#6b7280; margin-bottom:4px;">Jam</div>
+                        <input type="time" id="pengeluaran-edit-time" style="margin-bottom:10px;" />
+                    </div>
+                </div>
+            </div>
+            <div class="popup-actions" style="margin-top:10px;">
+                <button type="button" onclick="hapusPengeluaranRekapDariPopup()" style="background:#fee2e2; color:#dc2626;">Hapus</button>
+                <button type="button" onclick="closeEditPengeluaranRekap()">Batal</button>
+                <button type="button" class="btn-simpan" onclick="simpanEditPengeluaranRekap()">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Popup Edit Data Master Pengeluaran (tab Pengeluaran) -->
+    <div id="pengeluaran-master-edit-popup" class="popup-overlay popup-hidden" onclick="closeEditPengeluaranMaster()">
+        <div class="popup-box" style="max-width:420px;" onclick="event.stopPropagation()">
+            <div class="popup-title">✏️ Edit Data Pengeluaran</div>
+            <div class="popup-body">
+                <input type="hidden" id="pengeluaran-master-edit-id" />
+                <div style="font-size:0.75rem; color:#6b7280; margin-bottom:4px;">Jenis Pengeluaran</div>
+                <select id="pengeluaran-master-edit-jenis" style="margin-bottom:10px;">
+                    <option value="barang">Barang &amp; Bahan</option>
+                    <option value="lain">Biaya Lainnya</option>
+                </select>
+                <div style="font-size:0.75rem; color:#6b7280; margin-bottom:4px;">Nama Barang / Biaya</div>
+                <input type="text" id="pengeluaran-master-edit-nama" placeholder="Nama barang / biaya" style="margin-bottom:10px;" />
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                    <div>
+                        <div style="font-size:0.75rem; color:#6b7280; margin-bottom:4px;">Tanggal</div>
+                        <input type="date" id="pengeluaran-master-edit-date" style="margin-bottom:10px;" />
+                    </div>
+                    <div>
+                        <div style="font-size:0.75rem; color:#6b7280; margin-bottom:4px;">Jam</div>
+                        <input type="time" id="pengeluaran-master-edit-time" style="margin-bottom:10px;" />
+                    </div>
+                </div>
+            </div>
+            <div class="popup-actions" style="margin-top:10px;">
+                <button type="button" onclick="hapusPengeluaranDariMasterPopup()" style="background:#fee2e2; color:#dc2626;">Hapus</button>
+                <button type="button" onclick="closeEditPengeluaranMaster()">Batal</button>
+                <button type="button" class="btn-simpan" onclick="simpanEditPengeluaranMaster()">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch((err) => {
+            console.error("SW gagal daftar:", err);
+          });
+        });
+      }
+    </script>
+    <script type="module" src="script.js"></script>
     <script src="voice-control.js"></script>
 </body>
 

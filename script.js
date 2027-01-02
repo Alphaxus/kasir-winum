@@ -22,6 +22,8 @@ let menus = [];
 let transactions = [];
 let cart = [];
 let selectedChannel = "Offline";
+window.selectedChannel = selectedChannel;
+window.currentChannel = "offline";
 let customers = [];
 let customerPrices = [];
 let priceDirectCustomerId = null;
@@ -45,6 +47,15 @@ let priceCustomerCatFilter = 'all';
 let priceCustomerSubcatFilter = '';
 
 let menuManageFilter = { mainCat: 'all', subCat: 'all' };
+
+// State untuk form edit riwayat transaksi
+let editingTxId = null;
+let editingTxItems = [];
+let editingTxAdjustment = 0;
+let txPickerItemIndex = null;
+let txPickerGroup = 'Makanan';
+
+const customCategories = new Map();
 
 const getMainCat = (cats) => {
   for (const c of cats) {
@@ -106,7 +117,9 @@ onSnapshot(query(collection(db, "menus"), orderBy("name")), (snapshot) => {
   menus = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
   window.menus = menus;
   window.customers = customers;
-window.deliveryApps = deliveryApps;
+  window.deliveryApps = deliveryApps;
+  window.selectedChannel = selectedChannel;
+  window.currentChannel = selectedChannel.toLowerCase();
   const statusSync = document.getElementById("status-sync");
   if (statusSync) statusSync.textContent = "🟢 Terhubung Online (Real-time)";
 
@@ -134,6 +147,7 @@ onSnapshot(query(collection(db, "transactions"), orderBy("timestamp", "desc")), 
 // 3. Real-time Customers
 onSnapshot(query(collection(db, "customers"), orderBy("name")), (snapshot) => {
   customers = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+  window.customers = customers;
   renderCustomerList();
   renderCustomerDropdown();
 }, (err) => {
@@ -154,6 +168,7 @@ onSnapshot(query(collection(db, "customerPrices"), orderBy("customerId")), (snap
 // 5. Real-time Delivery Apps
 onSnapshot(query(collection(db, "deliveryApps"), orderBy("name")), (snapshot) => {
   deliveryApps = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+  window.deliveryApps = deliveryApps;
   renderDeliveryAppList();
   renderDeliveryAppDropdown();
   renderOfflinePaymentDropdown();
@@ -256,7 +271,6 @@ window.switchHargaSubtab = (sub) => {
     if (secOnline) secOnline.style.display = 'none';
     if (btnPelanggan) btnPelanggan.classList.add('active');
     if (btnOnline) btnOnline.classList.remove('active');
-    // Pastikan view daftar pelanggan yang ditampilkan saat masuk subtab pelanggan
     const listView = document.getElementById('customer-list-view');
     const editorView = document.getElementById('customer-price-editor-view');
     if (listView) listView.style.display = 'block';
@@ -291,6 +305,8 @@ window.setChannelView = async (ch, btn) => {
     }
 
     selectedChannel = ch;
+    window.selectedChannel = selectedChannel;
+    window.currentChannel = selectedChannel.toLowerCase();
     const modeText = document.getElementById('channel-mode-text');
     if (modeText) modeText.textContent = ch;
 
@@ -315,7 +331,6 @@ window.setChannelView = async (ch, btn) => {
         const offlinePaymentEl = document.getElementById('offline-payment-method');
         if (offlinePaymentEl) offlinePaymentEl.style.display = 'none';
 
-        // Mode Online: Tab Harga hanya tampilkan pengatur harga online
         if (hargaSubtabBar) hargaSubtabBar.style.display = 'none';
         switchHargaSubtab('online');
 
@@ -341,7 +356,6 @@ window.setChannelView = async (ch, btn) => {
         const offlinePaymentEl = document.getElementById('offline-payment-method');
         if (offlinePaymentEl) offlinePaymentEl.style.display = 'inline-block';
 
-        // Mode Offline: Tab Harga tampilkan 2 fitur (Pelanggan & Harga Online)
         if (hargaSubtabBar) hargaSubtabBar.style.display = 'flex';
         switchHargaSubtab('pelanggan');
 
@@ -379,10 +393,10 @@ window.tambahMenu = async () => {
   const name = document.getElementById('new-menu-name').value.trim();
   const category = document.getElementById('new-menu-category').value;
   const hasVariant = document.getElementById('new-menu-has-variant')?.checked;
-  
+
   let price = 0;
   let variants = [];
-  
+
   if (hasVariant) {
     variants = getVariantsFromForm('main');
     if (variants.length === 0) return alert("Tambah minimal 1 varian dengan nama dan harga!");
@@ -565,7 +579,6 @@ function hitungUlangHargaCart(customerId) {
   renderCart();
 }
 
-// Dapatkan harga tampilan sesuai mode (Online vs Offline + pelanggan)
 window.getDisplayPrice = (m) => {
   if (selectedChannel === 'Online') {
     if (m.variantIndex !== undefined && m.variants && m.variants[m.variantIndex]) {
@@ -630,7 +643,7 @@ function renderMenus() {
     const variantNameDisplay = hasVariants ? ` ${cheapestVariant.name}` : '';
     const variantDropdown = hasVariants ? `
       <div class="variant-dropdown-wrapper" style="position:relative; display:inline-block;">
-        <button type="button" class="variant-dropdown-toggle" onclick="event.stopPropagation(); toggleVariantDropdown('${m.id}', this)" 
+        <button type="button" class="variant-dropdown-toggle" onclick="event.stopPropagation(); toggleVariantDropdown('${m.id}', this)"
                 style="background:#f3f4f6; border:none; border-radius:6px; padding:6px 10px; cursor:pointer; font-size:0.75rem; color:#374151; display:flex; align-items:center; gap:4px; transition:background 0.2s;"
                 title="Pilih varian lain">▼ <span style="font-size:0.65rem;">Varian</span></button>
         <div class="variant-dropdown-menu" id="variant-dropdown-${m.id}" style="display:none; position:absolute; bottom:100%; right:0; margin-bottom:4px; background:#fff; border:1px solid #e5e7eb; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.15); z-index:100; min-width:180px; max-height:200px; overflow-y:auto;">
@@ -811,7 +824,7 @@ window.filterManageMenu = (cat) => {
 
   const subcats = Object.keys(byMainCat[cat] || {});
   subcatEl.style.display = subcats.length > 0 ? 'flex' : 'none';
-  
+
   let subcatButtons = '<button id="manage-subcat-all" style="padding:6px 12px; background:#ea580c; color:#fff; border:none; border-radius:6px; font-size:0.8rem; font-weight:600; cursor:pointer;">Semua ' + cat + '</button>';
   subcats.forEach(function(sc) {
     var scId = sc.replace(/\s+/g, '_');
@@ -968,8 +981,6 @@ window.filterManageSubcat = (mainCat, subCat) => {
   renderQuickMenuLists();
 };
 
-const customCategories = new Map();
-
 window.renderQuickMenuLists = function() {
   const newCatSel = document.getElementById('new-menu-category');
   const allCats = [...new Set([...menuCategories.map(c => c.name), ...Array.from(customCategories.keys())])];
@@ -1115,10 +1126,10 @@ window.editMenu = function(id) {
     idInput.value = menu.id;
     namaInput.value = menu.name || '';
     hargaInput.value = menu.price || '';
-    
+
     const allCats = [...new Set([...menuCategories.map(c => c.name), ...Array.from(customCategories.keys())])];
     catSel.innerHTML = allCats.map(c => `<option value="${c}">${c}</option>`).join('');
-    
+
     const cats = Array.isArray(menu.category) ? menu.category : [(menu.category || 'Makanan')];
     const defaultCat = cats[1] || cats[0] || 'Makanan';
     catSel.value = defaultCat;
@@ -1173,10 +1184,10 @@ window.simpanEditMenu = async function() {
   const kategori = catSel ? catSel.value : 'Makanan';
   const hasVariant = document.getElementById('menu-edit-has-variant')?.checked;
   const oldMenu = menus.find(m => m.id === id);
-  
+
   let harga = 0;
   let variants = [];
-  
+
   if (hasVariant) {
     variants = getVariantsFromForm('edit');
     if (variants.length === 0) return alert("Tambah minimal 1 varian dengan nama dan harga!");
@@ -1275,7 +1286,7 @@ window.addToCart = (id) => {
       priceNote = ' (Harga Pelanggan)';
     }
   }
-  
+
   const existing = cart.find(c => c.id === id);
   if (existing) {
     existing.qty += 1;
@@ -1306,31 +1317,118 @@ window.updateQty = (id, delta) => {
 
 function hitungDiskonKeranjang() {
   let totalDiscount = 0;
-  const detail = [];
+  const detailMap = new Map();
+
+  // Hitung qty tiap menu di keranjang berdasarkan ID induknya
+  const cartQtyById = new Map();
+  const cartItemsByTarget = new Map();
+
+  cart.forEach(c => {
+    const baseId = c.baseMenuId || c.id;
+    cartQtyById.set(baseId, (cartQtyById.get(baseId) || 0) + Number(c.qty || 0));
+    if (!cartItemsByTarget.has(baseId)) cartItemsByTarget.set(baseId, []);
+    cartItemsByTarget.get(baseId).push(c);
+  });
+
+  // Deduplikasi rule agar rule kembar di Firestore tidak menggandakan kuota
+  const uniqueRules = [];
+  const seenRuleKeys = new Set();
   discountRules.forEach(rule => {
-    const triggerQty = cart.filter(c => (c.baseMenuId || c.id) === rule.triggerMenuId).reduce((s, c) => s + c.qty, 0);
-    if (triggerQty === 0) return;
-    const targets = cart.filter(c => rule.targetMenuIds && rule.targetMenuIds.includes(c.baseMenuId || c.id));
-    if (targets.length === 0) return;
-    const targetSubtotal = targets.reduce((s, c) => s + c.price * c.qty, 0);
-    if (targetSubtotal === 0) return;
-    const targetQty = targets.reduce((s, c) => s + c.qty, 0);
-    const discountAmount = rule.discountAmount || 0;
-    const ruleDiscount = Math.min(discountAmount * triggerQty, discountAmount * targetQty, targetSubtotal);
-    totalDiscount += ruleDiscount;
-    const trigger = menus.find(m => m.id === rule.triggerMenuId);
-    detail.push({
-      triggerName: trigger ? trigger.name : rule.triggerMenuName,
-      amount: ruleDiscount,
-      targets: targets.map(t => {
+    const targets = Array.isArray(rule.targetMenuIds) ? [...rule.targetMenuIds].sort() : [];
+    const key = `${rule.triggerMenuId}|${Number(rule.discountAmount || 0)}|${targets.join(',')}`;
+    if (!seenRuleKeys.has(key)) {
+      seenRuleKeys.add(key);
+      uniqueRules.push(rule);
+    }
+  });
+
+  cartItemsByTarget.forEach((items, targetId) => {
+    const targetQty = items.reduce((s, c) => s + Number(c.qty || 0), 0);
+    const targetSubtotal = items.reduce((s, c) => s + Number(c.price || 0) * Number(c.qty || 0), 0);
+    if (targetQty <= 0 || targetSubtotal <= 0) return;
+
+    // Kumpulkan pemicu yang berlaku untuk target ini.
+    // Satu menu pemicu hanya dihitung SEKALI (qty-nya jadi kuota slot diskon),
+    // walaupun ada beberapa rule dari pemicu yang sama untuk target ini.
+    // Jika nominalnya berbeda, ambil nominal terbesar.
+    const triggerMap = new Map();
+    uniqueRules.forEach(rule => {
+      if (!Array.isArray(rule.targetMenuIds) || !rule.targetMenuIds.includes(targetId)) return;
+      const triggerId = rule.triggerMenuId;
+      const triggerQty = cartQtyById.get(triggerId) || 0;
+      const discAmt = Number(rule.discountAmount || 0);
+      if (triggerQty <= 0 || discAmt <= 0) return;
+
+      const prev = triggerMap.get(triggerId);
+      if (!prev || discAmt > prev.discountAmount) {
+        const triggerMenu = menus.find(m => m.id === triggerId);
+        triggerMap.set(triggerId, {
+          triggerId,
+          triggerName: (triggerMenu && triggerMenu.name) || rule.triggerMenuName || 'Pemicu',
+          discountAmount: discAmt,
+          remaining: triggerQty
+        });
+      }
+    });
+
+    if (triggerMap.size === 0) return;
+
+    const activeTriggers = Array.from(triggerMap.values());
+
+    // Total slot yang boleh didiskon untuk target ini:
+    // dibatasi oleh jumlah target (misal Americano) DAN total qty semua pemicu aktif.
+    // Contoh: Katsu 1 + Bubble Katsu 1, Americano 1 -> hanya 1 slot (diskon 2000, bukan 4000).
+    // Americano 2 -> 2 slot (4000). Americano 3 -> tetap 2 slot (4000) sampai qty pemicu ditambah.
+    const totalTriggerQty = activeTriggers.reduce((s, t) => s + t.remaining, 0);
+    const maxSlots = Math.min(targetQty, totalTriggerQty);
+
+    let itemDiscount = 0;
+
+    for (let slot = 0; slot < maxSlots; slot++) {
+      if (itemDiscount >= targetSubtotal) break;
+
+      // Ambil pemicu dengan nominal diskon terbesar yang masih punya sisa qty
+      activeTriggers.sort((a, b) => b.discountAmount - a.discountAmount);
+      const chosen = activeTriggers.find(t => t.remaining > 0);
+      if (!chosen) break;
+
+      const nextDiscount = Math.min(itemDiscount + chosen.discountAmount, targetSubtotal);
+      const actualAdded = nextDiscount - itemDiscount;
+      if (actualAdded <= 0) break;
+
+      itemDiscount = nextDiscount;
+      chosen.remaining -= 1;
+
+      if (!detailMap.has(chosen.triggerId)) {
+        detailMap.set(chosen.triggerId, {
+          triggerName: chosen.triggerName,
+          amount: 0,
+          targetsMap: new Map()
+        });
+      }
+      const entry = detailMap.get(chosen.triggerId);
+      entry.amount += actualAdded;
+
+      items.forEach(t => {
         const m = menus.find(x => x.id === (t.baseMenuId || t.id));
         const cats = Array.isArray(m && m.category) ? m.category : [(m && m.category) || 'Makanan'];
-        return { id: t.id, name: t.name, qty: t.qty, cats };
-      })
-    });
+        if (!entry.targetsMap.has(t.id)) {
+          entry.targetsMap.set(t.id, { id: t.id, name: t.name, qty: t.qty, cats });
+        }
+      });
+    }
+
+    totalDiscount += itemDiscount;
   });
+
+  const detail = Array.from(detailMap.values()).map(d => ({
+    triggerName: d.triggerName,
+    amount: d.amount,
+    targets: Array.from(d.targetsMap.values())
+  }));
+
   return { totalDiscount, detail };
-}
+} 
 
 function renderCart() {
   const cartEl = document.getElementById('cart-items');
@@ -1673,7 +1771,6 @@ window.renderLaporan = () => {
 
   const omzet = filtered.reduce((sum, t) => sum + t.total, 0);
 
-  // Pisahkan omzet tunai dan omzet aplikasi (non-cash)
   let omzetTunai = 0;
   let omzetAplikasi = 0;
   filtered.forEach(t => {
@@ -1685,7 +1782,6 @@ window.renderLaporan = () => {
     }
   });
 
-  // Pengeluaran hanya dari database "trans_pengeluaran" (ditambahkan via rekap) pada tanggal yang sama
   let transPengeluaranFiltered = transPengeluaranList.filter(p => {
     if (!p.timestamp) return false;
     const d = new Date(p.timestamp);
@@ -1699,7 +1795,6 @@ window.renderLaporan = () => {
   statOmzetEl.textContent = rupiah(omzet);
   statCountEl.textContent = filtered.length + " Order";
 
-  // Tambahkan stat pengeluaran & bersih
   let statPengeluaranEl = document.getElementById('stat-pengeluaran');
   let statBersihEl = document.getElementById('stat-bersih');
   let statAplikasiEl = document.getElementById('stat-aplikasi');
@@ -1734,7 +1829,6 @@ window.renderLaporan = () => {
 
   let rows = '';
 
-  // Transaksi penjualan
   filtered.forEach(t => {
     const customerLabel = t.channel === 'Online' && t.customerId
       ? `ID: ${t.customerId}` + (t.customerName ? ` (${t.customerName})` : '')
@@ -1746,16 +1840,19 @@ window.renderLaporan = () => {
     const chevron = isExpanded ? '▲' : '▼';
     rows += `
       <div class="tx-item" style="cursor:pointer;" onclick="toggleDetail('${t.id}')">
-        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+        <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:4px; align-items:flex-start; flex-wrap:wrap;">
           <span><b>${t.time}</b> • <span class="badge badge-${t.channel}">${t.channel}</span> ${isNonCash ? '<span class="badge" style="background:#e0e7ff; color:#3730a3;">'+paymentLabel+'</span>' : ''} • <span class="badge" style="background:#f0fdf4; color:#166534;">${customerLabel}</span> <span style="font-size:0.7rem;color:#9ca3af;">${chevron}</span></span>
-          <b style="color:#16a34a;">+ ${rupiah(t.total)}</b>
+          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0; margin-left:auto;">
+            <b style="color:#16a34a; white-space:nowrap;">+ ${rupiah(t.total)}</b>
+            <button type="button" class="tx-edit-btn" title="Edit transaksi" onclick="event.stopPropagation(); openEditTransaksi('${t.id}')">✏️ Edit</button>
+            <button type="button" class="tx-del-btn" title="Hapus transaksi" onclick="event.stopPropagation(); hapusTransaksi('${t.id}')">🗑</button>
+          </div>
         </div>
         ${detailHtml}
       </div>
     `;
   });
 
-  // Pengeluaran hanya dari trans_pengeluaran (rekap)
   transPengeluaranFiltered.forEach(p => {
     const jam = p.timestamp ? new Date(p.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';
     const isExpanded = showDetail || expandedDetailIds.has(p.id);
@@ -1763,9 +1860,13 @@ window.renderLaporan = () => {
     const chevron = isExpanded ? '▲' : '▼';
     rows += `
       <div class="tx-item" style="cursor:pointer;" onclick="toggleDetail('${p.id}')">
-        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+        <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:4px; align-items:flex-start; flex-wrap:wrap;">
           <span><b>${jam}</b> • <span class="badge" style="background:#fef3c7; color:#92400e;">Pengeluaran</span> ${p.subtab === 'barang' ? '<span class="badge" style="background:#dbeafe; color:#1e40af;">Barang &amp; Bahan</span>' : '<span class="badge" style="background:#fce7f3; color:#be123c;">Biaya Lainnya</span>'} <span style="font-size:0.7rem;color:#9ca3af;">${chevron}</span></span>
-          <b style="color:#dc2626;">- ${rupiah(p.nominal || 0)}</b>
+          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0; margin-left:auto;">
+            <b style="color:#dc2626; white-space:nowrap;">- ${rupiah(p.nominal || 0)}</b>
+            <button type="button" class="tx-edit-btn" title="Edit pengeluaran" onclick="event.stopPropagation(); openEditPengeluaranRekap('${p.id}')">✏️ Edit</button>
+            <button type="button" class="tx-del-btn" title="Hapus pengeluaran" onclick="event.stopPropagation(); hapusPengeluaranRekap('${p.id}')">🗑</button>
+          </div>
         </div>
         ${detailHtml}
       </div>
@@ -1780,7 +1881,6 @@ window.toggleDetail = (clickedId) => {
   const showDetail = lihatDetailEl ? lihatDetailEl.checked : false;
   if (showDetail) {
     lihatDetailEl.checked = false;
-    // Klik saat checkbox dicentang: uncheck, lalu tampilkan semua KECUALI yang diklik
     const allIds = [];
     document.querySelectorAll('.tx-item').forEach(el => {
       const onclick = el.getAttribute('onclick');
@@ -1809,12 +1909,525 @@ window.toggleDetail = (clickedId) => {
 
 window.onLihatDetailChange = () => {
   const lihatDetailEl = document.getElementById('lihat-detail');
-  if (lihatDetailEl && lihatDetailEl.checked) {
-    // Semua detail muncul
-  } else {
+  if (!lihatDetailEl || !lihatDetailEl.checked) {
     expandedDetailIds.clear();
   }
   renderLaporan();
+};
+
+// ================= EDIT / HAPUS RIWAYAT TRANSAKSI =================
+
+function txEscapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function txItemMainGroup(item) {
+  const menu = menus.find(m => String(m.id) === String(item && (item.baseMenuId || item.id)));
+  const rawCats = menu ? menu.category : item && item.category;
+  const cats = Array.isArray(rawCats) ? rawCats : [rawCats || 'Makanan'];
+  return getMainCat(cats);
+}
+
+function fillEditTxAddMenuOptions() {
+  const sel = document.getElementById('tx-edit-add-menu');
+  if (!sel) return;
+  sel.innerHTML = menus.length
+    ? menus.map(m => `<option value="${txEscapeHtml(m.id)}">${txEscapeHtml(m.name)}</option>`).join('')
+    : '<option value="">Tidak ada menu</option>';
+}
+
+function buildTxItemFromMenu(menu, oldItem, forcedVariantIdx) {
+  const channelEl = document.getElementById('tx-edit-channel');
+  const isOnline = channelEl && channelEl.value === 'Online';
+  const qty = Math.max(1, parseInt(oldItem && oldItem.qty, 10) || 1);
+
+  if (menu.hasVariant && Array.isArray(menu.variants) && menu.variants.length > 0) {
+    let idx = 0;
+    const sameMenu = oldItem && String(oldItem.baseMenuId || oldItem.id) === String(menu.id);
+    if (forcedVariantIdx !== undefined && forcedVariantIdx !== null && menu.variants[forcedVariantIdx]) {
+      idx = Number(forcedVariantIdx);
+    } else if (sameMenu && oldItem.variantIndex !== undefined && oldItem.variantIndex !== null && menu.variants[oldItem.variantIndex]) {
+      idx = Number(oldItem.variantIndex);
+    }
+    const variant = menu.variants[idx];
+    const price = isOnline ? (variant.onlinePrice ?? variant.price) : variant.price;
+    return {
+      ...menu,
+      id: `${menu.id}_${idx}`,
+      baseMenuId: menu.id,
+      variantIndex: idx,
+      variantName: variant.name,
+      price: Number(price) || 0,
+      qty,
+      priceNote: ''
+    };
+  }
+
+  const price = isOnline ? (menu.onlinePrice ?? menu.price) : menu.price;
+  const item = {
+    ...menu,
+    id: menu.id,
+    baseMenuId: menu.id,
+    name: menu.name,
+    price: Number(price) || 0,
+    qty,
+    priceNote: ''
+  };
+  delete item.variantIndex;
+  delete item.variantName;
+  return item;
+}
+
+function renderEditTxItems() {
+  const container = document.getElementById('tx-edit-items');
+  if (!container) return;
+
+  if (editingTxItems.length === 0) {
+    container.innerHTML = `<p style="color:#9ca3af; font-size:0.8rem; margin:4px 0;">Belum ada item.</p>`;
+    return;
+  }
+
+  container.innerHTML = editingTxItems.map((item, i) => {
+    const price = Number(item.price) || 0;
+    const qty = Number(item.qty) || 1;
+    const baseId = item.baseMenuId || item.id;
+    const menuExists = menus.some(m => String(m.id) === String(baseId));
+    const menuMissingNote = !menuExists
+      ? `<span style="font-size:0.65rem; color:#dc2626; background:#fef2f2; padding:1px 5px; border-radius:4px; margin-left:4px;">menu lama</span>`
+      : '';
+    const variantNote = item.variantName
+      ? `<div style="font-size:0.7rem; color:#ea580c; font-weight:600; margin-top:2px;">Varian: ${txEscapeHtml(item.variantName)}</div>`
+      : '';
+    return `
+      <div class="tx-edit-item" data-index="${i}">
+        <div style="display:flex; gap:6px; align-items:center; margin-bottom:8px;">
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:600; font-size:0.88rem; color:#1f2937; word-break:break-word;">${txEscapeHtml(item.name)}${menuMissingNote}</div>
+            ${variantNote}
+          </div>
+          <button type="button" onclick="openTxItemPicker(${i})" style="padding:6px 10px; background:#fff7ed; color:#ea580c; border:1px solid #fdba74; font-size:0.78rem; white-space:nowrap;">✏️ Ubah</button>
+          <button type="button" onclick="hapusItemEditTx(${i})" title="Hapus item" style="padding:6px 9px; background:#fee2e2; color:#dc2626; font-size:0.8rem;">✕</button>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span style="font-size:0.7rem; color:#6b7280; white-space:nowrap;">Harga</span>
+          <input type="number" min="0" step="100" id="tx-edit-item-price-${i}" value="${price}" oninput="hitungTotalEditTx()" style="flex:1; width:auto; margin:0; padding:6px 8px; font-size:0.85rem;" />
+          <span style="font-size:0.7rem; color:#6b7280;">Qty</span>
+          <input type="number" min="1" step="1" id="tx-edit-item-qty-${i}" value="${qty}" oninput="hitungTotalEditTx()" style="width:58px; margin:0; padding:6px 8px; font-size:0.85rem;" />
+        </div>
+        <div style="font-size:0.72rem; color:#6b7280; text-align:right; margin-top:5px;">Subtotal: <b id="tx-edit-item-sub-${i}">${rupiah(price * qty)}</b></div>
+      </div>
+    `;
+  }).join('');
+}
+
+function syncEditTxItemsFromDOM() {
+  editingTxItems.forEach((item, i) => {
+    const priceEl = document.getElementById(`tx-edit-item-price-${i}`);
+    const qtyEl = document.getElementById(`tx-edit-item-qty-${i}`);
+    if (priceEl) {
+      const p = Number(priceEl.value);
+      item.price = isFinite(p) && p >= 0 ? p : 0;
+    }
+    if (qtyEl) {
+      const q = parseInt(qtyEl.value, 10);
+      item.qty = isFinite(q) && q >= 1 ? q : 1;
+    }
+  });
+}
+
+function updateEditTxTotalInfo(subtotal, total) {
+  const info = document.getElementById('tx-edit-total-info');
+  if (!info) return;
+  const diff = subtotal - total;
+  if (Math.abs(diff) < 0.5) {
+    info.textContent = `Subtotal item: ${rupiah(subtotal)}`;
+  } else if (diff > 0) {
+    info.textContent = `Subtotal item: ${rupiah(subtotal)} • Potongan/diskon: ${rupiah(diff)}`;
+  } else {
+    info.textContent = `Subtotal item: ${rupiah(subtotal)} • Tambahan: ${rupiah(Math.abs(diff))}`;
+  }
+}
+
+window.hitungTotalEditTx = () => {
+  let subtotal = 0;
+  editingTxItems.forEach((item, i) => {
+    const priceEl = document.getElementById(`tx-edit-item-price-${i}`);
+    const qtyEl = document.getElementById(`tx-edit-item-qty-${i}`);
+    let price = priceEl ? Number(priceEl.value) : Number(item.price);
+    let qty = qtyEl ? parseInt(qtyEl.value, 10) : Number(item.qty);
+    if (!isFinite(price) || price < 0) price = 0;
+    if (!isFinite(qty) || qty < 1) qty = 1;
+    item.price = price;
+    item.qty = qty;
+    const sub = price * qty;
+    subtotal += sub;
+    const subEl = document.getElementById(`tx-edit-item-sub-${i}`);
+    if (subEl) subEl.textContent = rupiah(sub);
+  });
+
+  const totalEl = document.getElementById('tx-edit-total');
+  if (totalEl) {
+    const newTotal = Math.max(0, subtotal - editingTxAdjustment);
+    totalEl.value = newTotal;
+    updateEditTxTotalInfo(subtotal, newTotal);
+  }
+};
+
+window.openEditTransaksi = (id) => {
+  const t = transactions.find(x => x.id === id);
+  if (!t) return alert('Transaksi tidak ditemukan!');
+  const popup = document.getElementById('tx-edit-popup');
+  if (!popup) return;
+
+  editingTxId = id;
+  const sourceItems = Array.isArray(t.items) && t.items.length > 0
+    ? t.items.map(it => ({ ...it }))
+    : [{ id: 'manual', baseMenuId: 'manual', name: t.itemsText || 'Item', price: Number(t.total) || 0, qty: 1 }];
+  editingTxItems = sourceItems;
+
+  const origSubtotal = sourceItems.reduce((s, it) => s + (Number(it.price) || 0) * (Number(it.qty) || 0), 0);
+  const savedTotal = Number(t.total) || 0;
+  editingTxAdjustment = origSubtotal - savedTotal;
+
+  const setVal = (elId, val) => {
+    const el = document.getElementById(elId);
+    if (el) el.value = val == null ? '' : val;
+  };
+
+  setVal('tx-edit-id', t.id);
+  setVal('tx-edit-date', t.date || todayStr);
+  const timeInput = String(t.time || '00.00').replace(/[.:]/g, ':');
+  setVal('tx-edit-time', /^\d:/.test(timeInput) ? `0${timeInput}` : timeInput);
+  setVal('tx-edit-channel', t.channel || 'Offline');
+  setVal('tx-edit-customer-name', t.customerName || '');
+  setVal('tx-edit-customer-id', t.customerId || '');
+  setVal('tx-edit-payment', t.paymentMethod || t.deliveryApp || 'Tunai');
+  setVal('tx-edit-total', savedTotal);
+
+  closeTxEditNewMenuForm();
+  fillEditTxAddMenuOptions();
+  renderEditTxItems();
+  hitungTotalEditTx();
+
+  popup.classList.remove('popup-hidden');
+};
+
+window.closeEditTransaksi = () => {
+  const popup = document.getElementById('tx-edit-popup');
+  if (popup) popup.classList.add('popup-hidden');
+  const picker = document.getElementById('tx-item-picker-popup');
+  if (picker) picker.classList.add('popup-hidden');
+  editingTxId = null;
+  editingTxItems = [];
+  editingTxAdjustment = 0;
+  txPickerItemIndex = null;
+  closeTxEditNewMenuForm();
+};
+
+// ===== Panel pilih menu untuk ganti item di form Edit Transaksi =====
+
+function txPickerIsOnline() {
+  const ch = document.getElementById('tx-edit-channel');
+  return !!(ch && ch.value === 'Online');
+}
+
+window.openTxItemPicker = (index) => {
+  syncEditTxItemsFromDOM();
+  const item = editingTxItems[index];
+  if (!item) return;
+  const popup = document.getElementById('tx-item-picker-popup');
+  if (!popup) return;
+
+  txPickerItemIndex = index;
+  txPickerGroup = txItemMainGroup(item);
+
+  const currentEl = document.getElementById('tx-item-picker-current');
+  if (currentEl) {
+    currentEl.textContent = `${item.name || ''}${item.variantName ? ' (' + item.variantName + ')' : ''}`;
+  }
+
+  const searchEl = document.getElementById('tx-picker-search');
+  if (searchEl) searchEl.value = '';
+
+  const tabMakanan = document.getElementById('tx-picker-tab-Makanan');
+  const tabMinuman = document.getElementById('tx-picker-tab-Minuman');
+  if (tabMakanan) tabMakanan.classList.toggle('active', txPickerGroup === 'Makanan');
+  if (tabMinuman) tabMinuman.classList.toggle('active', txPickerGroup === 'Minuman');
+
+  renderTxItemPickerList();
+  popup.classList.remove('popup-hidden');
+};
+
+window.closeTxItemPicker = () => {
+  const popup = document.getElementById('tx-item-picker-popup');
+  if (popup) popup.classList.add('popup-hidden');
+  txPickerItemIndex = null;
+};
+
+window.setTxPickerGroup = (group, btn) => {
+  txPickerGroup = group || 'Makanan';
+  if (document.querySelectorAll) {
+    document.querySelectorAll('#tx-item-picker-popup .picker-group-btn').forEach(b => b.classList.remove('active'));
+  }
+  if (btn) btn.classList.add('active');
+  renderTxItemPickerList();
+};
+
+window.renderTxItemPickerList = () => {
+  const container = document.getElementById('tx-picker-list');
+  if (!container) return;
+
+  const term = ((document.getElementById('tx-picker-search')?.value) || '').toLowerCase();
+  const currentItem = txPickerItemIndex !== null ? editingTxItems[txPickerItemIndex] : null;
+  const currentBaseId = currentItem ? String(currentItem.baseMenuId || currentItem.id) : '';
+  const isOnline = txPickerIsOnline();
+
+  const filtered = menus.filter(m => {
+    const cats = Array.isArray(m.category) ? m.category : [(m.category || 'Makanan')];
+    if (getMainCat(cats) !== txPickerGroup) return false;
+    return String(m.name || '').toLowerCase().includes(term);
+  });
+
+  if (filtered.length === 0) {
+    container.innerHTML = `<p style="color:#9ca3af; font-size:0.85rem; padding:12px; text-align:center; margin:0;">Tidak ada menu.</p>`;
+    return;
+  }
+
+  container.innerHTML = filtered.map(m => {
+    const cats = Array.isArray(m.category) ? m.category : [(m.category || 'Makanan')];
+    const subcat = cats[1] || cats[0] || '';
+    const safeId = String(m.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    const selected = String(m.id) === currentBaseId;
+    const hasVariants = m.hasVariant && Array.isArray(m.variants) && m.variants.length > 0;
+
+    if (hasVariants) {
+      const variantBtns = m.variants.map((v, idx) => {
+        const vp = isOnline ? (v.onlinePrice ?? v.price) : v.price;
+        const isChosen = selected && currentItem && Number(currentItem.variantIndex) === idx;
+        return `<button type="button" onclick="pilihTxItemMenu('${safeId}', ${idx})" style="padding:6px 10px; background:${isChosen ? '#ea580c' : '#fff7ed'}; color:${isChosen ? '#fff' : '#9a3412'}; border:1px solid #fdba74; border-radius:6px; font-size:0.78rem;">${txEscapeHtml(v.name)} — ${rupiah(vp)}</button>`;
+      }).join('');
+      return `
+        <div style="padding:10px 12px; border-bottom:1px solid #f3f4f6; background:${selected ? '#fff7ed' : '#fff'};">
+          <div style="display:flex; justify-content:space-between; gap:8px; align-items:baseline;">
+            <span style="font-weight:600; font-size:0.88rem; color:#1f2937;">${txEscapeHtml(m.name)}</span>
+            <span style="font-size:0.7rem; color:#6b7280;">${txEscapeHtml(subcat)}</span>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">${variantBtns}</div>
+        </div>
+      `;
+    }
+
+    const price = isOnline ? (m.onlinePrice ?? m.price) : m.price;
+    return `
+      <button type="button" onclick="pilihTxItemMenu('${safeId}')" style="display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; text-align:left; padding:10px 12px; background:${selected ? '#fff7ed' : '#fff'}; border:none; border-bottom:1px solid #f3f4f6; border-radius:0; font-size:0.88rem; color:#1f2937;">
+        <span style="min-width:0;">
+          <span style="font-weight:600; display:block; word-break:break-word;">${txEscapeHtml(m.name)}</span>
+          <span style="font-size:0.7rem; color:#6b7280;">${txEscapeHtml(subcat)}</span>
+        </span>
+        <span style="color:#ea580c; font-weight:700; font-size:0.8rem; white-space:nowrap;">${rupiah(price)}</span>
+      </button>
+    `;
+  }).join('');
+};
+
+window.pilihTxItemMenu = (menuId, variantIndex) => {
+  if (txPickerItemIndex === null) return;
+  const menu = menus.find(m => String(m.id) === String(menuId));
+  if (!menu || !editingTxItems[txPickerItemIndex]) return;
+  const oldItem = editingTxItems[txPickerItemIndex];
+  editingTxItems[txPickerItemIndex] = buildTxItemFromMenu(menu, oldItem, variantIndex);
+  closeTxItemPicker();
+  renderEditTxItems();
+  hitungTotalEditTx();
+};
+
+// ===== Tambah menu baru langsung dari form Edit Transaksi =====
+
+window.updateTxEditNewMenuCategories = () => {
+  const groupEl = document.getElementById('tx-edit-new-menu-group');
+  const catSel = document.getElementById('tx-edit-new-menu-category');
+  if (!catSel) return;
+  const group = groupEl && groupEl.value === 'Minuman' ? 'Minuman' : 'Makanan';
+  const seen = new Set();
+  const names = [];
+  const sourceCats = Array.isArray(menuCategories) ? menuCategories : [];
+  sourceCats.forEach(c => {
+    if (!c || !c.name) return;
+    const grp = String(c.group || '').trim().toLowerCase();
+    if (grp && grp !== group.toLowerCase()) return;
+    const key = String(c.name).trim();
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    names.push(key);
+  });
+  catSel.innerHTML = `<option value="">-- Tanpa jenis (${group}) --</option>` +
+    names.map(n => `<option value="${txEscapeHtml(n)}">${txEscapeHtml(n)}</option>`).join('');
+};
+
+window.openTxEditNewMenuForm = () => {
+  const form = document.getElementById('tx-edit-new-menu-form');
+  if (!form) return;
+  const groupEl = document.getElementById('tx-edit-new-menu-group');
+  const nameInput = document.getElementById('tx-edit-new-menu-name');
+  const priceInput = document.getElementById('tx-edit-new-menu-price');
+  if (groupEl) groupEl.value = 'Makanan';
+  if (nameInput) nameInput.value = '';
+  if (priceInput) priceInput.value = '';
+  updateTxEditNewMenuCategories();
+  form.style.display = 'block';
+  const btn = document.getElementById('tx-edit-new-menu-btn');
+  if (btn) btn.style.display = 'none';
+  if (nameInput && nameInput.focus) nameInput.focus();
+};
+
+window.closeTxEditNewMenuForm = () => {
+  const form = document.getElementById('tx-edit-new-menu-form');
+  if (form) form.style.display = 'none';
+  const btn = document.getElementById('tx-edit-new-menu-btn');
+  if (btn) btn.style.display = 'block';
+  const nameInput = document.getElementById('tx-edit-new-menu-name');
+  const priceInput = document.getElementById('tx-edit-new-menu-price');
+  if (nameInput) nameInput.value = '';
+  if (priceInput) priceInput.value = '';
+};
+
+window.simpanTxEditNewMenu = async () => {
+  try {
+    const nameEl = document.getElementById('tx-edit-new-menu-name');
+    const priceEl = document.getElementById('tx-edit-new-menu-price');
+    const catEl = document.getElementById('tx-edit-new-menu-category');
+    const groupEl = document.getElementById('tx-edit-new-menu-group');
+    const name = (nameEl ? nameEl.value : '').trim();
+    const price = Number((priceEl ? priceEl.value : '').trim());
+    if (!name) return alert('Nama menu tidak boleh kosong!');
+    if (!isFinite(price) || price <= 0) return alert('Masukkan harga menu yang valid!');
+
+    const group = groupEl && groupEl.value === 'Minuman' ? 'Minuman' : 'Makanan';
+    const subcat = (catEl ? catEl.value : '').trim();
+    const category = subcat ? [group, subcat] : [group];
+    const menuData = { name, category, price };
+
+    const docRef = await addDoc(collection(db, "menus"), menuData);
+    const newMenu = { id: docRef.id, ...menuData };
+    if (!menus.some(m => String(m.id) === String(newMenu.id))) {
+      menus.push(newMenu);
+    }
+    closeTxEditNewMenuForm();
+    syncEditTxItemsFromDOM();
+    editingTxItems.push(buildTxItemFromMenu(newMenu, null));
+    fillEditTxAddMenuOptions();
+    renderEditTxItems();
+    hitungTotalEditTx();
+    alert(`✅ Menu ${name} berhasil ditambahkan!`);
+  } catch (err) {
+    console.error('Error tambah menu cepat:', err);
+    alert('Gagal menambah menu: ' + err.message);
+  }
+};
+
+window.tambahItemEditTx = () => {
+  const sel = document.getElementById('tx-edit-add-menu');
+  const menuId = sel ? sel.value : '';
+  const menu = menus.find(m => String(m.id) === String(menuId));
+  if (!menu) return alert('Pilih menu yang akan ditambahkan!');
+  syncEditTxItemsFromDOM();
+  editingTxItems.push(buildTxItemFromMenu(menu, null));
+  renderEditTxItems();
+  hitungTotalEditTx();
+};
+
+window.hapusItemEditTx = (index) => {
+  syncEditTxItemsFromDOM();
+  editingTxItems.splice(index, 1);
+  renderEditTxItems();
+  hitungTotalEditTx();
+};
+
+window.simpanEditTransaksi = async () => {
+  try {
+    if (!editingTxId) return;
+    syncEditTxItemsFromDOM();
+    if (editingTxItems.length === 0) return alert('Minimal harus ada 1 item menu!');
+
+    for (const it of editingTxItems) {
+      if (!it.name) return alert('Nama menu tidak boleh kosong!');
+      if (!(Number(it.qty) >= 1)) return alert(`Qty untuk ${it.name} minimal 1!`);
+      if (!(Number(it.price) >= 0)) return alert(`Harga untuk ${it.name} tidak valid!`);
+    }
+
+    const date = (document.getElementById('tx-edit-date')?.value || '').trim();
+    const timeRaw = (document.getElementById('tx-edit-time')?.value || '').trim();
+    if (!date || !timeRaw) return alert('Tanggal dan jam wajib diisi!');
+    const timeDisplay = timeRaw.replace(':', '.');
+    const channel = document.getElementById('tx-edit-channel')?.value || 'Offline';
+    const customerName = (document.getElementById('tx-edit-customer-name')?.value || '').trim() || 'Umum';
+    const customerId = (document.getElementById('tx-edit-customer-id')?.value || '').trim() || null;
+    const payment = (document.getElementById('tx-edit-payment')?.value || '').trim() || 'Tunai';
+    const totalVal = Number(document.getElementById('tx-edit-total')?.value);
+    const total = isFinite(totalVal) && totalVal >= 0 ? totalVal : 0;
+
+    const items = editingTxItems.map(it => {
+      const clean = JSON.parse(JSON.stringify(it));
+      clean.price = Number(clean.price) || 0;
+      clean.qty = Math.max(1, parseInt(clean.qty, 10) || 1);
+      return clean;
+    });
+    const itemsText = items.map(it => `${it.name}${it.variantName ? ' (' + it.variantName + ')' : ''} (${it.qty}x)`).join(', ');
+
+    let timestamp = new Date(`${date}T${timeRaw}:00`).getTime();
+    if (!isFinite(timestamp)) {
+      const old = transactions.find(x => x.id === editingTxId);
+      timestamp = old && old.timestamp ? old.timestamp : Date.now();
+    }
+
+    await updateDoc(doc(db, "transactions", editingTxId), {
+      date,
+      time: timeDisplay,
+      timestamp,
+      channel,
+      customerId,
+      customerName,
+      paymentMethod: payment,
+      deliveryApp: channel === 'Online' ? payment : null,
+      items,
+      itemsText,
+      total
+    });
+
+    alert('✅ Transaksi berhasil diupdate!');
+    closeEditTransaksi();
+    renderLaporan();
+  } catch (err) {
+    console.error('Error update transaksi:', err);
+    alert('Gagal update transaksi: ' + err.message);
+  }
+};
+
+window.hapusTransaksi = async (id) => {
+  try {
+    if (!id) return;
+    const t = transactions.find(x => x.id === id);
+    const label = t ? `${t.date || ''} ${t.time || ''} - ${t.customerName || 'Umum'} (${rupiah(t.total || 0)})` : 'ini';
+    if (!confirm(`Hapus transaksi ${label}?\n\nData transaksi akan dihapus permanen dan tidak bisa dikembalikan.`)) return;
+
+    await deleteDoc(doc(db, "transactions", id));
+    expandedDetailIds.delete(id);
+    alert('🗑️ Transaksi berhasil dihapus!');
+    if (editingTxId === id) closeEditTransaksi();
+    renderLaporan();
+  } catch (err) {
+    console.error('Error hapus transaksi:', err);
+    alert('Gagal hapus transaksi: ' + err.message);
+  }
+};
+
+window.hapusTransaksiEdit = async () => {
+  return hapusTransaksi(editingTxId);
 };
 
 window.exportExcel = () => {
@@ -1851,7 +2464,6 @@ function renderCustomerList() {
   `).join('');
 }
 
-// Klik nama pelanggan -> tampilkan editor harga khusus di bawah daftar pelanggan
 window.gotoHargaCustomer = (customerId) => {
   priceDirectCustomerId = customerId;
   const listView = document.getElementById('customer-list-view');
@@ -2320,7 +2932,7 @@ window.editMenuPrice = (menuId, customerId, defaultPrice, currentCustomPrice, va
   const input = document.getElementById('edit-price-input');
   input.value = '';
   input.placeholder = `Harga default: ${rupiah(defaultPrice)}`;
-  
+
   const variantLabel = variantIdx !== null ? ` (Varian ke-${variantIdx + 1})` : '';
   const isOnline = mode === 'online';
   const langgananLabel = document.getElementById('edit-price-langganan-label');
@@ -2338,7 +2950,7 @@ window.editMenuPrice = (menuId, customerId, defaultPrice, currentCustomPrice, va
       }
     }
   }
-  
+
   focusRupiahInput(input);
   document.getElementById('edit-price-popup').style.display = 'flex';
   document.getElementById('popup-backdrop').style.display = 'block';
@@ -2356,12 +2968,12 @@ window.openEditPrice = (cartId, currentPrice) => {
   const input = document.getElementById('edit-price-input');
   input.value = '';
   input.placeholder = `Harga saat ini: ${rupiah(currentPrice)}`;
-  
+
   const langgananLabel = document.getElementById('edit-price-langganan-label');
   if (langgananLabel) {
     langgananLabel.textContent = '';
   }
-  
+
   focusRupiahInput(input);
   document.getElementById('edit-price-popup').style.display = 'flex';
   document.getElementById('popup-backdrop').style.display = 'block';
@@ -2416,11 +3028,11 @@ window.tambahDeliveryApp = async () => {
   const name = document.getElementById('new-delivery-app-name').value.trim();
   const type = document.getElementById('new-delivery-app-type')?.value || 'Pembayaran';
   if (!name) return alert("Masukkan nama aplikasi delivery!");
-  
+
   if (deliveryApps.find(a => a.name.toLowerCase() === name.toLowerCase())) {
     return alert("Aplikasi delivery sudah terdaftar!");
   }
-  
+
   await addDoc(collection(db, "deliveryApps"), { name, type, createdAt: new Date().getTime() });
   document.getElementById('new-delivery-app-name').value = "";
   document.getElementById('new-delivery-app-type').value = "Pembayaran";
@@ -2464,28 +3076,215 @@ function renderOfflinePaymentDropdown() {
 
 window.tambahPengeluaran = async (subtab = 'lain') => {
   const namaInput = subtab === 'barang' ? document.getElementById('pengeluaran-barang-nama') : document.getElementById('pengeluaran-nama');
-  const nominalInput = subtab === 'barang' ? document.getElementById('pengeluaran-barang-nominal') : document.getElementById('pengeluaran-nominal');
   const nama = namaInput?.value.trim() || '';
-  const nominal = subtab === 'barang' ? window.parseRupiahInput(nominalInput?.value || '0') : 0;
   if (!nama) return alert("Isi nama biaya!");
-  if (subtab === 'barang' && nominal <= 0) return alert("Masukkan nominal yang valid!");
 
-  await addDoc(collection(db, "pengeluaran"), { nama, nominal, subtab, timestamp: new Date().getTime() });
+  // Daftar master pengeluaran (barang & bahan / biaya lainnya) tidak memakai nominal.
+  // Nominal diisi saat mencatat transaksi pengeluaran lewat tombol "+ Biaya Pengeluaran".
+  await addDoc(collection(db, "pengeluaran"), { nama, nominal: 0, subtab, timestamp: new Date().getTime() });
   if (subtab === 'barang') {
     document.getElementById('pengeluaran-barang-nama').value = "";
-    document.getElementById('pengeluaran-barang-nominal').value = "";
   } else {
     document.getElementById('pengeluaran-nama').value = "";
   }
 };
 
 window.hapusPengeluaran = async (id) => {
+  if (!id) return;
   if (!confirm("Hapus pengeluaran ini?")) return;
   await deleteDoc(doc(db, "pengeluaran", id));
+  expandedDetailIds.delete(id);
+  const popup = document.getElementById('pengeluaran-master-edit-popup');
+  const editId = document.getElementById('pengeluaran-master-edit-id');
+  if (popup && !popup.classList.contains('popup-hidden') && editId && editId.value === id) {
+    closeEditPengeluaranMaster();
+  }
+  renderPengeluaran();
+  renderLaporan();
+};
+
+// ================= EDIT / HAPUS REKAP PENGELUARAN =================
+
+function pengeluaranDateTimeParts(ts) {
+  const d = ts ? new Date(ts) : new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return { date: `${y}-${m}-${day}`, time: `${hh}:${mm}` };
+}
+
+function parsePengeluaranTimestamp(date, time, fallback) {
+  if (!date || !time) return { ok: false, timestamp: fallback || Date.now() };
+  const ts = new Date(`${date}T${time}:00`).getTime();
+  if (!isFinite(ts)) return { ok: false, timestamp: fallback || Date.now() };
+  return { ok: true, timestamp: ts };
+}
+
+// --- Edit pengeluaran di tab Rekap (koleksi trans_pengeluaran) ---
+
+window.openEditPengeluaranRekap = (id) => {
+  const p = transPengeluaranList.find(x => x.id === id);
+  if (!p) return alert('Pengeluaran tidak ditemukan!');
+  const popup = document.getElementById('pengeluaran-edit-popup');
+  if (!popup) return;
+
+  const setVal = (elId, val) => {
+    const el = document.getElementById(elId);
+    if (el) el.value = val == null ? '' : val;
+  };
+  const dt = pengeluaranDateTimeParts(p.timestamp);
+  setVal('pengeluaran-edit-id', p.id);
+  setVal('pengeluaran-edit-subtab', p.subtab === 'lain' ? 'lain' : 'barang');
+  setVal('pengeluaran-edit-nama', p.nama || '');
+  setVal('pengeluaran-edit-nominal', Number(p.nominal) || 0);
+  setVal('pengeluaran-edit-date', dt.date);
+  setVal('pengeluaran-edit-time', dt.time);
+
+  closePengeluaranEditNewForm();
+  popup.classList.remove('popup-hidden');
+};
+
+window.closeEditPengeluaranRekap = () => {
+  const popup = document.getElementById('pengeluaran-edit-popup');
+  if (popup) popup.classList.add('popup-hidden');
+  closePengeluaranEditNewForm();
+};
+
+window.simpanEditPengeluaranRekap = async () => {
+  try {
+    const id = document.getElementById('pengeluaran-edit-id')?.value || '';
+    if (!id) return;
+    const old = transPengeluaranList.find(x => x.id === id);
+    if (!old) return alert('Pengeluaran tidak ditemukan!');
+
+    const nama = (document.getElementById('pengeluaran-edit-nama')?.value || '').trim();
+    const nominal = Number(document.getElementById('pengeluaran-edit-nominal')?.value);
+    const subtabInput = document.getElementById('pengeluaran-edit-subtab')?.value;
+    const jenis = subtabInput === 'lain' ? 'lain' : (subtabInput === 'barang' ? 'barang' : (old.subtab === 'lain' ? 'lain' : 'barang'));
+    const date = (document.getElementById('pengeluaran-edit-date')?.value || '').trim();
+    const time = (document.getElementById('pengeluaran-edit-time')?.value || '').trim();
+
+    if (!nama) return alert('Nama pengeluaran tidak boleh kosong!');
+    if (!isFinite(nominal) || nominal <= 0) return alert('Masukkan nominal yang valid!');
+    const parsed = parsePengeluaranTimestamp(date, time, old.timestamp);
+    if (!parsed.ok) return alert('Tanggal dan jam wajib diisi!');
+
+    await updateDoc(doc(db, "trans_pengeluaran", id), {
+      nama,
+      nominal,
+      subtab: jenis,
+      timestamp: parsed.timestamp
+    });
+
+    alert('✅ Pengeluaran berhasil diupdate!');
+    closeEditPengeluaranRekap();
+    renderLaporan();
+  } catch (err) {
+    console.error('Error update pengeluaran:', err);
+    alert('Gagal update pengeluaran: ' + err.message);
+  }
+};
+
+window.hapusPengeluaranRekap = async (id) => {
+  try {
+    if (!id) return;
+    const p = transPengeluaranList.find(x => x.id === id);
+    const label = p ? `${p.nama || 'Pengeluaran'} (${rupiah(p.nominal || 0)})` : 'ini';
+    if (!confirm(`Hapus pengeluaran ${label}?\n\nData pengeluaran akan dihapus permanen dan tidak bisa dikembalikan.`)) return;
+
+    await deleteDoc(doc(db, "trans_pengeluaran", id));
+    expandedDetailIds.delete(id);
+    alert('🗑️ Pengeluaran berhasil dihapus!');
+
+    const popup = document.getElementById('pengeluaran-edit-popup');
+    const editId = document.getElementById('pengeluaran-edit-id');
+    if (popup && !popup.classList.contains('popup-hidden') && editId && editId.value === id) {
+      closeEditPengeluaranRekap();
+    }
+    renderLaporan();
+  } catch (err) {
+    console.error('Error hapus pengeluaran:', err);
+    alert('Gagal hapus pengeluaran: ' + err.message);
+  }
+};
+
+window.hapusPengeluaranRekapDariPopup = () => {
+  const id = document.getElementById('pengeluaran-edit-id')?.value || '';
+  if (id) hapusPengeluaranRekap(id);
+};
+
+// --- Edit data master pengeluaran di tab Pengeluaran (koleksi pengeluaran) ---
+
+window.openEditPengeluaranMaster = (id) => {
+  const p = pengeluaranList.find(x => x.id === id);
+  if (!p) return alert('Data pengeluaran tidak ditemukan!');
+  const popup = document.getElementById('pengeluaran-master-edit-popup');
+  if (!popup) return;
+
+  const setVal = (elId, val) => {
+    const el = document.getElementById(elId);
+    if (el) el.value = val == null ? '' : val;
+  };
+  const dt = pengeluaranDateTimeParts(p.timestamp);
+  const jenis = p.subtab === 'barang' ? 'barang' : 'lain';
+  setVal('pengeluaran-master-edit-id', p.id);
+  setVal('pengeluaran-master-edit-jenis', jenis);
+  setVal('pengeluaran-master-edit-nama', p.nama || '');
+  setVal('pengeluaran-master-edit-date', dt.date);
+  setVal('pengeluaran-master-edit-time', dt.time);
+
+  popup.classList.remove('popup-hidden');
+};
+
+window.closeEditPengeluaranMaster = () => {
+  const popup = document.getElementById('pengeluaran-master-edit-popup');
+  if (popup) popup.classList.add('popup-hidden');
+};
+
+window.simpanEditPengeluaranMaster = async () => {
+  try {
+    const id = document.getElementById('pengeluaran-master-edit-id')?.value || '';
+    if (!id) return;
+    const old = pengeluaranList.find(x => x.id === id);
+    if (!old) return alert('Data pengeluaran tidak ditemukan!');
+
+    const nama = (document.getElementById('pengeluaran-master-edit-nama')?.value || '').trim();
+    const jenis = document.getElementById('pengeluaran-master-edit-jenis')?.value === 'barang' ? 'barang' : 'lain';
+    const date = (document.getElementById('pengeluaran-master-edit-date')?.value || '').trim();
+    const time = (document.getElementById('pengeluaran-master-edit-time')?.value || '').trim();
+
+    if (!nama) return alert('Nama tidak boleh kosong!');
+    const parsed = parsePengeluaranTimestamp(date, time, old.timestamp);
+    if (!parsed.ok) return alert('Tanggal dan jam wajib diisi!');
+
+    // Master pengeluaran tidak memakai nominal (nominal diisi saat transaksi pengeluaran).
+    await updateDoc(doc(db, "pengeluaran", id), {
+      nama,
+      nominal: 0,
+      subtab: jenis,
+      timestamp: parsed.timestamp
+    });
+
+    alert('✅ Data pengeluaran berhasil diupdate!');
+    closeEditPengeluaranMaster();
+    renderPengeluaran();
+    renderLaporan();
+  } catch (err) {
+    console.error('Error update data pengeluaran:', err);
+    alert('Gagal update data pengeluaran: ' + err.message);
+  }
+};
+
+window.hapusPengeluaranDariMasterPopup = () => {
+  const id = document.getElementById('pengeluaran-master-edit-id')?.value || '';
+  if (id) hapusPengeluaran(id);
 };
 
 let selectedBiayaPengeluaranItems = [];
 let biayaPengeluaranSelectSubtab = 'barang';
+let biayaPengeluaranSelectMode = 'tambah'; // 'tambah' | 'edit-rekap'
 
 window.openBiayaPengeluaranPopup = () => {
   const btn = document.getElementById('biaya-pengeluaran-item');
@@ -2493,10 +3292,12 @@ window.openBiayaPengeluaranPopup = () => {
   btn.textContent = 'Pilih Barang & Bahan';
   selectedBiayaPengeluaranItems = [];
   renderSelectedBiayaPengeluaranItems();
+  closeBiayaPengeluaranNewForm();
   document.getElementById('biaya-pengeluaran-popup').classList.remove('popup-hidden');
 };
 
 window.openBiayaPengeluaranSelectPopup = () => {
+  biayaPengeluaranSelectMode = 'tambah';
   biayaPengeluaranSelectSubtab = 'barang';
   selectedBiayaPengeluaranItems = [];
   renderSelectedBiayaPengeluaranItems();
@@ -2506,8 +3307,38 @@ window.openBiayaPengeluaranSelectPopup = () => {
   document.getElementById('biaya-pengeluaran-select-popup').classList.remove('popup-hidden');
 };
 
+// Dipakai tombol "Ubah" pada form Edit Pengeluaran di Rekap.
+// Memakai panel yang sama dengan tombol "Pilih Barang & Bahan" di Tambah Biaya Pengeluaran.
+window.openPengeluaranRekapItemPicker = () => {
+  const namaEl = document.getElementById('pengeluaran-edit-nama');
+  const currentNama = (namaEl ? namaEl.value : '').trim();
+  const subtabEl = document.getElementById('pengeluaran-edit-subtab');
+  const currentSubtab = subtabEl && subtabEl.value === 'lain' ? 'lain' : 'barang';
+
+  biayaPengeluaranSelectMode = 'edit-rekap';
+  biayaPengeluaranSelectSubtab = currentSubtab;
+
+  const match = pengeluaranList.find(p =>
+    (p.subtab || 'lain') === currentSubtab &&
+    String(p.nama || '').trim().toLowerCase() === currentNama.toLowerCase()
+  );
+  selectedBiayaPengeluaranItems = match
+    ? [{ id: match.id, nama: match.nama, nominal: 0, subtab: currentSubtab }]
+    : [];
+
+  const searchEl = document.getElementById('biaya-pengeluaran-search');
+  if (searchEl) searchEl.value = '';
+  updateBiayaPengeluaranSelectTabButtons();
+  renderBiayaPengeluaranSelectList();
+  const popup = document.getElementById('biaya-pengeluaran-select-popup');
+  if (popup) popup.classList.remove('popup-hidden');
+};
+
 window.switchBiayaPengeluaranSelectTab = (sub) => {
   biayaPengeluaranSelectSubtab = sub;
+  if (biayaPengeluaranSelectMode === 'edit-rekap') {
+    selectedBiayaPengeluaranItems = [];
+  }
   updateBiayaPengeluaranSelectTabButtons();
   renderBiayaPengeluaranSelectList();
 };
@@ -2543,6 +3374,103 @@ window.updateBiayaPengeluaranSelectTabButtons = () => {
 
 window.closeBiayaPengeluaranSelectPopup = () => {
   document.getElementById('biaya-pengeluaran-select-popup').classList.add('popup-hidden');
+};
+
+// ===== Tambah master pengeluaran langsung dari form Tambah Biaya Pengeluaran & form Edit Pengeluaran =====
+
+async function simpanMasterPengeluaranCepat(nama, subtab) {
+  const data = { nama, nominal: 0, subtab: subtab === 'lain' ? 'lain' : 'barang', timestamp: new Date().getTime() };
+  const docRef = await addDoc(collection(db, "pengeluaran"), data);
+  const newItem = { id: docRef.id, ...data };
+  if (!pengeluaranList.some(p => String(p.id) === String(newItem.id))) {
+    pengeluaranList.unshift(newItem);
+  }
+  renderPengeluaran();
+  return newItem;
+}
+
+window.openBiayaPengeluaranNewForm = () => {
+  const form = document.getElementById('biaya-pengeluaran-new-form');
+  if (!form) return;
+  const namaEl = document.getElementById('biaya-pengeluaran-new-nama');
+  const subEl = document.getElementById('biaya-pengeluaran-new-subtab');
+  if (namaEl) namaEl.value = '';
+  if (subEl) subEl.value = 'barang';
+  form.style.display = 'block';
+  const btn = document.getElementById('biaya-pengeluaran-new-btn');
+  if (btn) btn.style.display = 'none';
+  if (namaEl && namaEl.focus) namaEl.focus();
+};
+
+window.closeBiayaPengeluaranNewForm = () => {
+  const form = document.getElementById('biaya-pengeluaran-new-form');
+  if (form) form.style.display = 'none';
+  const btn = document.getElementById('biaya-pengeluaran-new-btn');
+  if (btn) btn.style.display = 'block';
+  const namaEl = document.getElementById('biaya-pengeluaran-new-nama');
+  if (namaEl) namaEl.value = '';
+};
+
+window.simpanBiayaPengeluaranBaru = async () => {
+  try {
+    const namaEl = document.getElementById('biaya-pengeluaran-new-nama');
+    const subEl = document.getElementById('biaya-pengeluaran-new-subtab');
+    const nama = (namaEl ? namaEl.value : '').trim();
+    if (!nama) return alert('Isi nama barang / biaya terlebih dahulu!');
+    const subtab = subEl && subEl.value === 'lain' ? 'lain' : 'barang';
+    const newItem = await simpanMasterPengeluaranCepat(nama, subtab);
+    selectedBiayaPengeluaranItems.push({ id: newItem.id, nama, nominal: 0, subtab });
+    closeBiayaPengeluaranNewForm();
+    renderSelectedBiayaPengeluaranItems();
+    alert(`✅ ${nama} berhasil ditambahkan!`);
+  } catch (err) {
+    console.error('Error tambah item pengeluaran:', err);
+    alert('Gagal menambah item pengeluaran: ' + err.message);
+  }
+};
+
+window.openPengeluaranEditNewForm = () => {
+  const form = document.getElementById('pengeluaran-edit-new-form');
+  if (!form) return;
+  const namaEl = document.getElementById('pengeluaran-edit-new-nama');
+  const subEl = document.getElementById('pengeluaran-edit-new-subtab');
+  const currentSub = document.getElementById('pengeluaran-edit-subtab');
+  if (namaEl) namaEl.value = '';
+  if (subEl) subEl.value = currentSub && currentSub.value === 'lain' ? 'lain' : 'barang';
+  form.style.display = 'block';
+  const btn = document.getElementById('pengeluaran-edit-new-btn');
+  if (btn) btn.style.display = 'none';
+  if (namaEl && namaEl.focus) namaEl.focus();
+};
+
+window.closePengeluaranEditNewForm = () => {
+  const form = document.getElementById('pengeluaran-edit-new-form');
+  if (form) form.style.display = 'none';
+  const btn = document.getElementById('pengeluaran-edit-new-btn');
+  if (btn) btn.style.display = 'block';
+  const namaEl = document.getElementById('pengeluaran-edit-new-nama');
+  if (namaEl) namaEl.value = '';
+};
+
+window.simpanPengeluaranEditBaru = async () => {
+  try {
+    const namaEl = document.getElementById('pengeluaran-edit-new-nama');
+    const subEl = document.getElementById('pengeluaran-edit-new-subtab');
+    const nama = (namaEl ? namaEl.value : '').trim();
+    if (!nama) return alert('Isi nama barang / biaya terlebih dahulu!');
+    const subtab = subEl && subEl.value === 'lain' ? 'lain' : 'barang';
+    const newItem = await simpanMasterPengeluaranCepat(nama, subtab);
+    const editNama = document.getElementById('pengeluaran-edit-nama');
+    if (editNama) editNama.value = nama;
+    const editSub = document.getElementById('pengeluaran-edit-subtab');
+    if (editSub) editSub.value = subtab;
+    selectedBiayaPengeluaranItems = [{ id: newItem.id, nama, nominal: 0, subtab }];
+    closePengeluaranEditNewForm();
+    alert(`✅ ${nama} berhasil ditambahkan!`);
+  } catch (err) {
+    console.error('Error tambah item pengeluaran:', err);
+    alert('Gagal menambah item pengeluaran: ' + err.message);
+  }
 };
 
 window.renderBiayaPengeluaranSelectList = () => {
@@ -2587,6 +3515,14 @@ window.renderBiayaPengeluaranSelectList = () => {
 
 window.toggleBiayaPengeluaranSelectItem = (id, nama) => {
   const existing = selectedBiayaPengeluaranItems.find(i => i.id === id);
+  if (biayaPengeluaranSelectMode === 'edit-rekap') {
+    // Mode edit rekap: pilih satu item saja
+    selectedBiayaPengeluaranItems = existing
+      ? []
+      : [{ id, nama, nominal: 0, subtab: biayaPengeluaranSelectSubtab }];
+    renderBiayaPengeluaranSelectList();
+    return;
+  }
   if (existing) {
     selectedBiayaPengeluaranItems = selectedBiayaPengeluaranItems.filter(i => i.id !== id);
   } else {
@@ -2640,6 +3576,15 @@ window.removeBiayaPengeluaranItem = (idx) => {
 
 window.confirmBiayaPengeluaranSelect = () => {
   if (selectedBiayaPengeluaranItems.length === 0) return alert("Pilih barang / bahan terlebih dahulu!");
+  if (biayaPengeluaranSelectMode === 'edit-rekap') {
+    const picked = selectedBiayaPengeluaranItems[0];
+    const namaEl = document.getElementById('pengeluaran-edit-nama');
+    if (namaEl) namaEl.value = picked.nama || '';
+    const subtabEl = document.getElementById('pengeluaran-edit-subtab');
+    if (subtabEl) subtabEl.value = picked.subtab || biayaPengeluaranSelectSubtab || 'barang';
+    closeBiayaPengeluaranSelectPopup();
+    return;
+  }
   closeBiayaPengeluaranSelectPopup();
 };
 
@@ -2653,7 +3598,7 @@ window.closeBiayaPengeluaranPopup = () => {
 
 window.simpanBiayaPengeluaran = async () => {
   if (selectedBiayaPengeluaranItems.length === 0) return alert("Pilih barang / bahan terlebih dahulu!");
-  
+
   for (const item of selectedBiayaPengeluaranItems) {
     if (!item.nominal || item.nominal <= 0) return alert(`Masukkan nominal yang valid untuk ${item.nama}!`);
     await addDoc(collection(db, "trans_pengeluaran"), {
@@ -2690,31 +3635,6 @@ window.renderPengeluaran = () => {
     if (byType[t]) byType[t].push(p);
   });
 
-  const renderSectionCard = (el, items, label) => {
-    if (items.length === 0) {
-      el.innerHTML = `<p style="color:#9ca3af; font-size:0.85rem;">Belum ada ${label}.</p>`;
-      return;
-    }
-    let total = 0;
-    el.innerHTML = items.map(p => {
-      total += p.nominal || 0;
-      const tgl = p.timestamp ? new Date(p.timestamp).toLocaleDateString('id-ID') : '-';
-      const jam = p.timestamp ? new Date(p.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';
-      return `
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border:1px solid #e5e7eb; border-radius:8px; margin-bottom:6px; background:#fff;">
-          <div>
-            <div style="font-weight:600; color:#1f2937;">${p.nama}</div>
-            <div style="font-size:0.75rem; color:#6b7280;">${tgl} ${jam}</div>
-          </div>
-          <div style="text-align:right;">
-            <div style="font-weight:700; color:#dc2626;">- ${rupiah(p.nominal)}</div>
-            <button onclick="event.stopPropagation(); hapusPengeluaran('${p.id}')" style="padding:4px 8px; background:#fee2e2; color:#dc2626; border:none; border-radius:4px; font-size:0.7rem; cursor:pointer;">Hapus</button>
-          </div>
-        </div>
-      `;
-    }).join(`<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border-top:2px solid #f3f4f6; margin-top:8px; background:#fff;"><div style="font-weight:700;">Total ${label}</div><div style="font-weight:700; color:#dc2626;">- ${rupiah(total)}</div></div>`);
-  };
-
   const renderTable = (el, items, label) => {
     if (items.length === 0) {
       el.innerHTML = `<p style="color:#9ca3af; font-size:0.85rem;">Belum ada ${label}.</p>`;
@@ -2742,7 +3662,10 @@ window.renderPengeluaran = () => {
                 <td style="padding:6px 8px; vertical-align:top; font-size:0.85rem; text-align:left;">${p.nama}</td>
                 <td style="padding:6px 8px; vertical-align:top; font-size:0.85rem; color:#6b7280;">${tgl} ${jam}</td>
                 <td style="padding:6px 8px; text-align:center;">
-                  <button onclick="event.stopPropagation(); hapusPengeluaran('${p.id}')" style="padding:4px 8px; background:#dc2626; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer; width:70px;">Hapus</button>
+                  <div style="display:flex; gap:4px; justify-content:center; flex-wrap:wrap;">
+                    <button onclick="event.stopPropagation(); openEditPengeluaranMaster('${p.id}')" style="padding:4px 8px; background:#fef3c7; border:none; border-radius:4px; color:#92400e; font-size:0.7rem; cursor:pointer;">Edit</button>
+                    <button onclick="event.stopPropagation(); hapusPengeluaran('${p.id}')" style="padding:4px 8px; background:#dc2626; border:none; border-radius:4px; color:#fff; font-size:0.7rem; cursor:pointer;">Hapus</button>
+                  </div>
                 </td>
               </tr>
             `;
@@ -2826,7 +3749,6 @@ window.simpanEditHarga = async () => {
   const rawVal = input ? input.value.trim() : '';
   const newPrice = rawVal === '' ? null : window.parseRupiahInput(rawVal);
 
-  // Jika mode Harga Online -> simpan ke menu.onlinePrice / variant.onlinePrice
   if (editingPriceMode === 'online') {
     const menu = menus.find(m => m.id === editingPriceMenuId);
     if (!menu) return alert("Menu tidak ditemukan!");
@@ -2867,7 +3789,6 @@ window.simpanEditHarga = async () => {
     return;
   }
 
-  // Jika dari editor Harga Pelanggan & dikosongkan -> hapus harga custom
   if (editingPriceMenuId && editingPriceCustomerId) {
     const existing = customerPrices.find(p => p.customerId === editingPriceCustomerId && p.menuId === editingPriceMenuId && (p.variantIdx ?? null) === (editingPriceVariantIdx ?? null));
     if (!newPrice || newPrice <= 0) {
@@ -2879,8 +3800,7 @@ window.simpanEditHarga = async () => {
         baseData.variantIdx = editingPriceVariantIdx;
       }
       if (existing) {
-        await addDoc(collection(db, "customerPrices"), { ...baseData, updatedAt: new Date().getTime() });
-        await deleteDoc(doc(db, "customerPrices", existing.id));
+        await updateDoc(doc(db, "customerPrices", existing.id), { ...baseData, updatedAt: new Date().getTime() });
       } else {
         await addDoc(collection(db, "customerPrices"), { ...baseData, createdAt: new Date().getTime() });
       }
@@ -2907,8 +3827,7 @@ window.simpanEditHarga = async () => {
     const variantIdx = item?.variantIndex ?? null;
     const existing = customerPrices.find(p => p.customerId === selectedCustomerId && p.menuId === baseId && (p.variantIdx ?? null) === variantIdx);
     if (existing) {
-      await addDoc(collection(db, "customerPrices"), { customerId: selectedCustomerId, menuId: baseId, variantIdx: variantIdx, price: newPrice, updatedAt: new Date().getTime() });
-      await deleteDoc(doc(db, "customerPrices", existing.id));
+      await updateDoc(doc(db, "customerPrices", existing.id), { customerId: selectedCustomerId, menuId: baseId, variantIdx: variantIdx, price: newPrice, updatedAt: new Date().getTime() });
     } else {
       await addDoc(collection(db, "customerPrices"), { customerId: selectedCustomerId, menuId: baseId, variantIdx: variantIdx, price: newPrice, createdAt: new Date().getTime() });
     }
@@ -3092,7 +4011,7 @@ window.renderMenuMultiList = () => {
       </div>
     ` : '';
     const variantBtn = hasVariants ? `
-      <button type="button" onclick="event.stopPropagation(); toggleInlineVariant('${safeId}', this)" 
+      <button type="button" onclick="event.stopPropagation(); toggleInlineVariant('${safeId}', this)"
               style="width:28px;min-height:28px;max-height:28px;border:1px solid #d1d5db;border-radius:${isOpen ? '6px 6px 0 0' : '6px'};background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:0.9rem;color:#374151;flex:0 0 auto;align-self:flex-start;box-sizing:border-box;border-bottom:${isOpen ? 'none' : '1px solid #d1d5db'};">${isOpen ? '▲' : '▼'}</button>
     ` : '';
     const qtyControls = checked ? `
@@ -3182,7 +4101,7 @@ window.toggleInlineVariant = (safeId, btn) => {
     openVariantRowId = null;
   } else {
     openVariantRowId = safeId;
-    const variantKey = `${safeId}_0`;
+    const variantKey = `${safeId}:::0`;
     if (!menuMultiVariantQty.has(variantKey)) menuMultiVariantQty.set(variantKey, 1);
   }
   renderMenuMultiList();
@@ -3451,11 +4370,11 @@ window.toggleVariantFields = function(mode) {
   const priceWrapperId = isMain ? 'new-menu-price-wrapper' : 'menu-edit-price-wrapper';
   const variantsWrapperId = isMain ? 'new-menu-variants-wrapper' : 'menu-edit-variants-wrapper';
   const containerId = isMain ? 'new-menu-variants-container' : 'menu-edit-variants-container';
-  
+
   const checkbox = document.getElementById(checkboxId);
   const priceWrapper = document.getElementById(priceWrapperId);
   const variantsWrapper = document.getElementById(variantsWrapperId);
-  
+
   if (checkbox.checked) {
     priceWrapper.style.display = 'none';
     variantsWrapper.style.display = 'block';
@@ -3474,24 +4393,24 @@ window.addVariantField = function(mode, variantData = null) {
   const containerId = isMain ? 'new-menu-variants-container' : 'menu-edit-variants-container';
   const container = document.getElementById(containerId);
   if (!container) return;
-  
+
   const variantName = variantData ? variantData.name : '';
   const variantPrice = variantData ? variantData.price : '';
-  
+
   const div = document.createElement('div');
   div.style.cssText = 'display:flex; gap:8px; margin-bottom:8px; align-items:center; flex-wrap:wrap;';
   div.innerHTML = `
-    <input type="text" placeholder="Nama varian (contoh: Pedas)" value="${variantName}" 
-           style="flex:1; min-width:120px; padding:8px; border:1px solid #d1d5db; border-radius:6px; font-size:0.9rem; margin:0;" 
+    <input type="text" placeholder="Nama varian (contoh: Pedas)" value="${variantName}"
+           style="flex:1; min-width:120px; padding:8px; border:1px solid #d1d5db; border-radius:6px; font-size:0.9rem; margin:0;"
            data-variant-name="true" />
     <div class="price-row" style="flex:1; min-width:140px; max-width:200px; margin:0;">
-      <input type="text" inputmode="decimal" placeholder="Harga (contoh: 15 = 15.000)" value="${variantPrice}" 
-             onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)" 
+      <input type="text" inputmode="decimal" placeholder="Harga (contoh: 15 = 15.000)" value="${variantPrice}"
+             onfocus="focusRupiahInput(this)" onclick="focusRupiahInput(this)"
              style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:6px; font-size:0.9rem;"
              data-variant-price="true" />
       <button type="button" onclick="kaliSeribu(this.previousElementSibling)">×1000</button>
     </div>
-    <button type="button" onclick="removeVariantField(this, '${mode}')" 
+    <button type="button" onclick="removeVariantField(this, '${mode}')"
             style="padding:6px 10px; background:#fee2e2; color:#dc2626; border:none; border-radius:6px; font-size:0.8rem; cursor:pointer;"
             title="Hapus varian">✕</button>
   `;
@@ -3510,7 +4429,7 @@ function getVariantsFromForm(mode) {
   const containerId = isMain ? 'new-menu-variants-container' : 'menu-edit-variants-container';
   const container = document.getElementById(containerId);
   if (!container) return [];
-  
+
   const variants = [];
   const rows = container.querySelectorAll(':scope > div');
   rows.forEach(row => {
@@ -3532,15 +4451,15 @@ function clearVariantFields(mode) {
   const containerId = isMain ? 'new-menu-variants-container' : 'menu-edit-variants-container';
   const container = document.getElementById(containerId);
   if (container) container.innerHTML = '';
-  
+
   const checkboxId = isMain ? 'new-menu-has-variant' : 'menu-edit-has-variant';
   const priceWrapperId = isMain ? 'new-menu-price-wrapper' : 'menu-edit-price-wrapper';
   const variantsWrapperId = isMain ? 'new-menu-variants-wrapper' : 'menu-edit-variants-wrapper';
-  
+
   const checkbox = document.getElementById(checkboxId);
   const priceWrapper = document.getElementById(priceWrapperId);
   const variantsWrapper = document.getElementById(variantsWrapperId);
-  
+
   if (checkbox) checkbox.checked = false;
   if (priceWrapper) priceWrapper.style.display = 'flex';
   if (variantsWrapper) variantsWrapper.style.display = 'none';
@@ -3614,7 +4533,7 @@ function addVariantToCart(menuId, variant, variantIndex) {
     ? (variant.onlinePrice ?? variant.price)
     : variant.price;
   let priceNote = '';
-  
+
   if (selectedChannel === 'Offline' && selectedCustomerId) {
     const cp = customerPrices.find(p => p.customerId === selectedCustomerId && p.menuId === menuId && p.variantIdx === variantIndex);
     if (cp && cp.price) {
@@ -3625,24 +4544,24 @@ function addVariantToCart(menuId, variant, variantIndex) {
 
   const cartItemId = `${menuId}_${variantIndex}`;
   const existing = cart.find(c => c.id === cartItemId);
-  
+
   if (existing) {
     existing.qty += 1;
     existing.price = price;
     existing.priceNote = priceNote;
   } else {
-    cart.push({ 
-      ...menu, 
-      id: cartItemId, 
+    cart.push({
+      ...menu,
+      id: cartItemId,
       baseMenuId: menuId,
       variantIndex: variantIndex,
       variantName: variant.name,
-      price, 
-      qty: 1, 
-      priceNote 
+      price,
+      qty: 1,
+      priceNote
     });
   }
-  
+
   renderCart();
   hitungDiskonOnline();
 

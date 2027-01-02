@@ -38,7 +38,7 @@ const VOICE_DICT = {
 
 let recognition = null;
 let isListening = false;
-let pendingVoiceState = null; // { candidates, qty, priceOverride, mode }
+let pendingVoiceState = null;
 
 function normalizeVoiceText(raw) {
   let text = String(raw || "")
@@ -47,20 +47,17 @@ function normalizeVoiceText(raw) {
     .replace(/\s+/g, " ")
     .trim();
 
-  // Ganti slang nominal dulu
   Object.entries(VOICE_DICT.slangMoney).forEach(([word, val]) => {
     text = text.replace(new RegExp(`\\b${word}\\b`, "g"), String(val));
   });
 
-  // Tangani pola "<angka> ribu / rb"
+  Object.entries(VOICE_DICT.numberWords).forEach(([word, val]) => {
+    text = text.replace(new RegExp(`\\b${word}\\b`, "g"), String(val));
+  });
+
   text = text.replace(/\b(\d+(?:[.,]\d+)?)\s*(?:ribu|rb|rebu)\b/g, (_, num) => {
     const n = parseFloat(num.replace(",", "."));
     return String(Math.round(n * 1000));
-  });
-
-  // Ganti angka kata sederhana
-  Object.entries(VOICE_DICT.numberWords).forEach(([word, val]) => {
-    text = text.replace(new RegExp(`\\b${word}\\b`, "g"), String(val));
   });
 
   return text;
@@ -126,7 +123,6 @@ function buildMenuCandidates(normalizedText, menuList) {
         const varTokens = `${baseName} ${varName}`.split(" ").filter(Boolean);
         let score = scoreBase(fullLabel, varTokens);
 
-        // Bonus kalau kata kunci varian cocok
         Object.entries(VOICE_DICT.variants).forEach(([, aliases]) => {
           const spokenAlias = aliases.some((a) => normalizedText.includes(a));
           const varHasAlias = aliases.some((a) => varName.includes(a));
@@ -184,14 +180,25 @@ function commitCandidate(candidate, qty, priceOverride, isPriceCmd) {
   if (!candidate) return;
 
   if (isPriceCmd && priceOverride) {
+    if (priceOverride < 500) {
+      setVoiceStatus(`Nominal harga kurang jelas: ${priceOverride}`);
+      speakVoice("Sebutkan nominal harga yang jelas, misalnya 15 ribu.");
+      return;
+    }
     const varIdx = candidate.type === "variant" ? candidate.variantIndex : null;
     const defaultPrice = candidate.type === "variant" ? candidate.variant.price : candidate.menu.price;
+    const channel = (window.currentChannel || window.selectedChannel || "online").toLowerCase();
     const ok = confirm(`Ubah harga ${candidate.label} menjadi Rp ${priceOverride.toLocaleString("id-ID")}?`);
     if (!ok) return;
     if (typeof window.editMenuPrice === "function") {
-      window.editMenuPrice(candidate.menu.id, "", defaultPrice, 0, varIdx, "online");
-      const inp = document.getElementById("edit-price-input");
-      if (inp) inp.value = String(priceOverride);
+      window.editMenuPrice(candidate.menu.id, "", defaultPrice, 0, varIdx, channel);
+      requestAnimationFrame(() => {
+        const inp = document.getElementById("edit-price-input");
+        if (inp) {
+          inp.value = String(priceOverride);
+          inp.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      });
     }
     return;
   }
@@ -249,9 +256,8 @@ function handleVoiceCommand(rawTranscript) {
 
   if (!clean) return;
 
-  // 1. Jika sedang menunggu jawaban disambiguasi
   if (pendingVoiceState) {
-    if (VOICE_DICT.cancelVerbs.some((v) => clean.includes(v))) {
+    if (VOICE_DICT.cancelVerbs.some((v) => new RegExp(`\\b${v}\\b`).test(clean))) {
       window.closeVoiceDisambig();
       speakVoice("Dibatalkan.");
       return;
@@ -261,9 +267,14 @@ function handleVoiceCommand(rawTranscript) {
       window.resolveVoiceCandidate(Number(numMatch[1]) - 1);
       return;
     }
-    const subMatch = buildMenuCandidates(clean, pendingVoiceState.candidates.map((c) => c.menu));
+    const pendingMenus = pendingVoiceState.candidates.map((c) => c.menu);
+    const subMatch = buildMenuCandidates(clean, pendingMenus);
     if (subMatch.length > 0) {
-      const targetIdx = pendingVoiceState.candidates.findIndex((c) => c.menu.id === subMatch[0].menu.id);
+      const best = subMatch[0];
+      const targetIdx = pendingVoiceState.candidates.findIndex((c) =>
+        c.menu.id === best.menu.id &&
+        (best.type !== "variant" || c.variantIndex === best.variantIndex)
+      );
       if (targetIdx >= 0) {
         window.resolveVoiceCandidate(targetIdx);
         return;
@@ -271,19 +282,19 @@ function handleVoiceCommand(rawTranscript) {
     }
   }
 
-  // 2. Perintah batal / checkout
-  if (VOICE_DICT.cancelVerbs.some((v) => clean === v)) {
+  const hasAddVerb = VOICE_DICT.addVerbs.some((v) => new RegExp(`\\b${v}\\b`).test(clean));
+  if (VOICE_DICT.cancelVerbs.some((v) => new RegExp(`\\b${v}\\b`).test(clean))) {
     window.closeVoiceDisambig();
+    speakVoice("Dibatalkan.");
     return;
   }
-  if (VOICE_DICT.checkoutVerbs.some((v) => clean.includes(v))) {
+  if (!hasAddVerb && VOICE_DICT.checkoutVerbs.some((v) => new RegExp(`\\b${v}\\b`).test(clean))) {
     if (confirm("Simpan transaksi di keranjang sekarang?")) {
       window.simpanTransaksi?.();
     }
     return;
   }
 
-  // 3. Navigasi tab
   for (const [tabName, phrases] of Object.entries(VOICE_DICT.tabs)) {
     if (phrases.some((p) => clean.includes(p))) {
       window.switchTab?.(tabName);
@@ -292,7 +303,6 @@ function handleVoiceCommand(rawTranscript) {
     }
   }
 
-  // 4. Pindah channel jika eksplisit disebut tanpa nama menu dominan
   const menuList = Array.isArray(window.menus) ? window.menus : [];
   const candidates = buildMenuCandidates(clean, menuList);
 
@@ -312,7 +322,6 @@ function handleVoiceCommand(rawTranscript) {
   const top = candidates[0];
   const second = candidates[1];
 
-  // Ambigu jika kandidat > 1 dan selisih skor tipis
   if (second && Math.abs(top.score - second.score) < 0.18) {
     openDisambiguationPopup(candidates, qty, priceOverride, isPriceCmd);
     return;

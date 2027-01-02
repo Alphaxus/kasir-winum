@@ -1,4 +1,4 @@
-* { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+*, *::before, *::after { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
 html { height: 100%; }
 body { margin: 0; background: #f3f4f6; color: #1f2937; padding-bottom: 85px; min-height: 100%; }
 
@@ -53,7 +53,7 @@ header small { opacity: 0.9; font-size: 0.8rem; }
   left: 0 !important;
   right: 0 !important;
   background: #fff !important;
-  z-index: 99999 !important;
+  z-index: 1500 !important;
   border: 1px solid #e5e7eb !important;
   border-radius: 8px !important;
   box-shadow: 0 8px 24px rgba(0,0,0,0.15) !important;
@@ -371,6 +371,7 @@ button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; tr
 /* Edit Harga per Pelanggan Tab */
 .price-list-item {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   padding: 10px 12px;
@@ -422,6 +423,34 @@ button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; tr
   background: #fef3c7;
   color: #92400e;
   border-radius: 4px;
+}
+
+.tx-edit-btn {
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  background: #fef3c7;
+  color: #92400e;
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.tx-edit-btn:active { background: #fde68a; }
+.tx-del-btn {
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  background: #fee2e2;
+  color: #dc2626;
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.tx-del-btn:active { background: #fecaca; }
+.tx-edit-item {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 8px;
+  margin-bottom: 8px;
+  background: #f9fafb;
 }
 
 .popup-overlay {
@@ -637,6 +666,11 @@ nav span { font-size: 1.2rem; }
   background: #fff;
   color: #ea580c;
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.45);
+}
+#voice-disambig-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 .voice-option-btn {
   width: 100%;
